@@ -1370,6 +1370,14 @@
                                 <option value="OVER">과입금</option>
                             </select>
                         </div>
+                        <div class="filter-group">
+                            <label>메모:</label>
+                            <select id="payFilterMemoSelect" class="filter-select" onchange="filterPaymentTable()">
+                                <option value="ALL">전체</option>
+                                <option value="HAS">조회 월 메모 있음</option>
+                                <option value="NONE">조회 월 메모 없음</option>
+                            </select>
+                        </div>
                         <div>
                             <button class="btn btn-outline" style="font-size:12px; padding: 6px 12px;" onclick="resetPaymentFilter()">초기화</button>
                         </div>
@@ -7861,6 +7869,7 @@
             let selectedBizNo = document.getElementById('payFilterBizNoSelect').value;
             let selectedManager = document.getElementById('payFilterManagerSelect').value;
             let selectedUnpaid = document.getElementById('payFilterUnpaidSelect').value;
+            let selectedMemo = document.getElementById('payFilterMemoSelect').value;
             let curMonthVal = document.getElementById('paySelectMonth') ? document.getElementById('paySelectMonth').value : '2026-10';
 
             let filtered = customerDataList.filter(item => {
@@ -7886,7 +7895,14 @@
                 else if (selectedUnpaid === 'UNPAID') matchesUnpaid = unpaidVal > 0;
                 else if (selectedUnpaid === 'PAID') matchesUnpaid = unpaidVal === 0;
 
-                return matchesSearch && matchesStatus && matchesSupplier && matchesBizNo && matchesManager && matchesUnpaid;
+                let matchesMemo = true;
+                if (selectedMemo !== 'ALL') {
+                    let mm = payMemoMap(item.no)[curMonthVal];
+                    let has = !!(mm && mm.some(x => (x.text || '').trim() || x.date));
+                    matchesMemo = (selectedMemo === 'HAS') ? has : !has;
+                }
+
+                return matchesSearch && matchesStatus && matchesSupplier && matchesBizNo && matchesManager && matchesUnpaid && matchesMemo;
             });
 
             renderPaymentTableContent(filtered, curMonthVal);
@@ -7995,6 +8011,7 @@
             document.getElementById('payFilterBizNoSelect').value = 'ALL';
             document.getElementById('payFilterManagerSelect').value = 'ALL';
             document.getElementById('payFilterUnpaidSelect').value = 'ALL';
+            document.getElementById('payFilterMemoSelect').value = 'ALL';
             filterPaymentTable();
         }
 
