@@ -2069,6 +2069,7 @@
                                 <th class="sortable" onclick="pbCustSort('bizNo')">사업자번호 <span class="sort-indicator" id="pbcs_bizNo"></span></th>
                                 <th class="sortable" onclick="pbCustSort('region')">지역 <span class="sort-indicator" id="pbcs_region"></span></th>
                                 <th class="sortable" onclick="pbCustSort('manager')">영업대표 <span class="sort-indicator" id="pbcs_manager"></span></th>
+                                <th class="sortable" onclick="pbCustSort('agencyTax')">대리점 세금계산서 담당 <span class="sort-indicator" id="pbcs_agencyTax"></span></th>
                                 <th class="text-center">상담내역</th>
                             </tr></thead>
                             <tbody id="pbCustBody"></tbody>
@@ -2100,7 +2101,7 @@
                 <div class="content-card" style="margin-bottom:16px;">
                     <h3><span>대리점별 페이백 정산금</span><span class="vs-hint">대리점을 누르면 아래 매장 내역이 해당 대리점만 보입니다</span></h3>
                     <div class="table-container"><table>
-                        <thead><tr><th>대리점</th><th class="text-center">매장 수</th><th class="text-right">CMS 입금 합계</th><th class="text-right">페이백 정산금</th></tr></thead>
+                        <thead><tr><th>대리점</th><th class="text-center">매장 수</th><th class="text-right">CMS 입금 합계</th><th class="text-right">페이백 정산금</th><th>세금계산서 담당</th></tr></thead>
                         <tbody id="pbAgencyBody"></tbody>
                     </table></div>
                 </div>
@@ -7151,7 +7152,8 @@
                 let c = pbCust(k); if (!c) return;
                 rows.push({ c: c, pb: paybackMap[k], idx: c.idx, agencyName: pbAgencyOf(c), no: c.no, name: c.name || '', phone: c.phone || '', status: c.status || '',
                     amount: Number(c.amount) || 0, pbAmount: Number(paybackMap[k].amount) || 0, contractDay: c.contractDay || '', type: c.type || '',
-                    supplier: c.supplier || c.agency || '', bizNo: c.bizNo || '', region: custRegion(c) || '', manager: c.manager || '' });
+                    supplier: c.supplier || c.agency || '', bizNo: c.bizNo || '', region: custRegion(c) || '', manager: c.manager || '',
+                    agencyTax: (custAgencyTax({ agencyBizNo: c.agencyBizNo, agencyName: pbAgencyOf(c) }).name || '') });
             });
             return rows;
         }
@@ -7211,9 +7213,10 @@
                     <td>${escHtml(r.bizNo || '-')}</td>
                     <td>${escHtml(r.region || '-')}</td>
                     <td>${escHtml(r.manager || '-')}</td>
+                    <td>${taxCellHtml(custAgencyTax({ agencyBizNo: c.agencyBizNo, agencyName: r.agencyName }))}</td>
                     <td class="text-center" onclick="event.stopPropagation()"><button class="btn-action" onclick="openCounselModal('${escHtml(c.no)}')">상담내역</button></td>
                 </tr>`;
-            }).join('') : '<tr><td colspan="17" style="text-align:center; color:#94a3b8; padding:30px;">페이백 매장이 없습니다. 위 검색창에서 회원번호 또는 회원명을 검색해 추가하세요.</td></tr>';
+            }).join('') : '<tr><td colspan="18" style="text-align:center; color:#94a3b8; padding:30px;">페이백 매장이 없습니다. 위 검색창에서 회원번호 또는 회원명을 검색해 추가하세요.</td></tr>';
             let m = document.getElementById('selectAllPb'); if (m) m.checked = false;
         }
         function pbRemoveSelected() {
@@ -7300,9 +7303,9 @@
                 kpi('CMS 입금 합계', vsNum(D.cmsTotal) + '원', '') +
                 kpi('페이백 정산금 합계', vsNum(D.total) + '원', 'VAT 포함');
             document.getElementById('pbAgencyBody').innerHTML = D.groups.length ? D.groups.map(g =>
-                `<tr style="cursor:pointer;" onclick="pbPickAgency('${escHtml(g.agency).replace(/'/g, "\\'")}')"><td style="font-weight:700;">${escHtml(g.agency)}</td><td class="text-center">${vsNum(g.rows.length)}</td><td class="text-right">${vsNum(g.cmsTotal)}</td><td class="text-right" style="font-weight:800; color:#1d4ed8;">${vsNum(g.total)}</td></tr>`).join('') +
-                `<tr style="background:#f8fafc; font-weight:800;"><td>합 계</td><td class="text-center">${vsNum(D.rows.length)}</td><td class="text-right">${vsNum(D.cmsTotal)}</td><td class="text-right">${vsNum(D.total)}</td></tr>`
-                : '<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:24px;">페이백 고객관리에서 매장을 먼저 추가하세요.</td></tr>';
+                `<tr style="cursor:pointer;" onclick="pbPickAgency('${escHtml(g.agency).replace(/'/g, "\\'")}')"><td style="font-weight:700;">${escHtml(g.agency)}</td><td class="text-center">${vsNum(g.rows.length)}</td><td class="text-right">${vsNum(g.cmsTotal)}</td><td class="text-right" style="font-weight:800; color:#1d4ed8;">${vsNum(g.total)}</td><td>${taxCellHtml(custAgencyTax({ agencyBizNo: (g.rows[0] && g.rows[0].biz) || '', agencyName: g.agency }))}</td></tr>`).join('') +
+                `<tr style="background:#f8fafc; font-weight:800;"><td>합 계</td><td class="text-center">${vsNum(D.rows.length)}</td><td class="text-right">${vsNum(D.cmsTotal)}</td><td class="text-right">${vsNum(D.total)}</td><td></td></tr>`
+                : '<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:24px;">페이백 고객관리에서 매장을 먼저 추가하세요.</td></tr>';
             let as = document.getElementById('pbAgencySel');
             as.innerHTML = '<option value="ALL">전체 대리점</option>' + D.groups.map(g => `<option value="${escHtml(g.agency)}">${escHtml(g.agency)}</option>`).join('');
             if (pbFilter.agency !== 'ALL' && !D.groups.some(g => g.agency === pbFilter.agency)) pbFilter.agency = 'ALL';
@@ -7668,7 +7671,7 @@
                 cols: ['', 'NO.', '엑셀명', '대리점명', 'Viscovery명', '회원번호', '회원명', '납부자 휴대전화', '계약상태(청구시작일)', '설치일', '상품금액', '약정일', '회원구분', '수량', 'Viscovery수수료', '영업수수료', '납품처명', '사업자번호', '지역', '영업대표', '대리점 세금계산서 담당', '상담내역'],
                 hidden: ['납부자 휴대전화', '약정일', '회원구분', '납품처명', '사업자번호'] },
             pbCustomer: { table: 'pbCustTable', title: '페이백 고객관리',
-                cols: ['', 'NO.', '대리점명', '회원번호', '회원명', '납부자 휴대전화', '계약상태(청구시작일)', '상품금액', '페이백금액', '약정일', '회원구분', '납품처명', '사업자번호', '지역', '영업대표', '상담내역'],
+                cols: ['', 'NO.', '대리점명', '회원번호', '회원명', '납부자 휴대전화', '계약상태(청구시작일)', '상품금액', '페이백금액', '약정일', '회원구분', '납품처명', '사업자번호', '지역', '영업대표', '대리점 세금계산서 담당', '상담내역'],
                 hidden: ['납부자 휴대전화', '약정일', '회원구분', '납품처명', '사업자번호'] },
             agency: { table: 'agencyTable', title: '대리점 관리',
                 cols: ['', 'NO.', '사업자번호', '대리점명', '지역', '주소지', '연결 매장수', '세금계산서 담당자명', '담당자 전화번호', '세금계산서 수신 이메일', '비고', '관리'],
@@ -8154,6 +8157,10 @@
         }
 
         // 매장의 대리점 세금계산서 담당자 (대리점 사업자번호 → 대리점명 순으로 대리점 관리 정보 조회)
+        function taxCellHtml(t) {
+            if (!(t.name || t.phone || t.email)) return '-';
+            return `<div style="font-weight:600;">${escHtml(t.name || '-')}</div><div class="sub-text">${t.phone ? `<span style="color:#2563eb; cursor:copy; border-bottom:1px dotted #2563eb;" title="클릭하면 번호가 복사됩니다 (위사 문자발송에 붙여넣기)" onclick="event.stopPropagation(); copyText('${escHtml(t.phone)}', '연락처')">${escHtml(fmtPhone(t.phone))}</span> <a href="sms:${escHtml(String(t.phone).replace(/[^0-9+]/g, ''))}" title="문자 보내기 (휴대폰/Phone Link 연결 시)" onclick="event.stopPropagation()" style="text-decoration:none;">💬</a>` : '-'}</div>${t.email ? `<div class="sub-text"><a href="mailto:${escHtml(t.email)}" title="클릭하면 메일 작성 창이 열립니다" onclick="event.stopPropagation()" style="color:#2563eb; text-decoration:none;">${escHtml(t.email)}</a></div>` : ''}`;
+        }
         function custAgencyTax(c) {
             let a = null;
             let k = cleanBizNo(c.agencyBizNo);
