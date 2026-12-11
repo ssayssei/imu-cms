@@ -519,7 +519,7 @@
 </div>
 <div class="mf-title">사업장 정보</div>
 <div class="mf-grid">
-<div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>납품처명</label><input type="text" id="m_supplier" placeholder="예: 메트로넷"></div></div>
+<div class="mf-cell" style="grid-column: span 2;"><div class="form-group" style="position:relative;"><label>납품처명</label><input type="text" id="m_supplier" autocomplete="off" placeholder="예: 메트로넷" oninput="supplierSuggestShow('m')" onfocus="supplierSuggestShow('m')" onblur="setTimeout(function(){supplierSuggestHide('m')},180)"><div id="m_supplier_suggest" class="agency-suggest" style="display:none;"></div></div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>사업자번호</label><input type="text" id="m_biz_no" placeholder="예: 123-45-67890" onblur="autoFillTaxContactByBizNo('m_biz_no', 'm_tax_name', 'm_tax_phone', 'm_tax_email')"></div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>지역</label><select id="m_region"><option value="">자동 (주소 기준)</option><option value="서울">서울</option><option value="경기">경기</option><option value="인천">인천</option><option value="부산">부산</option><option value="대구">대구</option><option value="광주">광주</option><option value="대전">대전</option><option value="울산">울산</option><option value="세종">세종</option><option value="강원">강원</option><option value="충북">충북</option><option value="충남">충남</option><option value="전북">전북</option><option value="전남">전남</option><option value="경북">경북</option><option value="경남">경남</option><option value="제주">제주</option></select></div></div>
 <div class="mf-cell" style="grid-column: span 6;"><div class="form-group"><label>주소 <span style="font-weight:500; color:#94a3b8;">(지역은 이 주소 기준으로 자동 분류됩니다)</span></label><input type="text" id="m_address" placeholder="예: 서울특별시 강남구 테헤란로 123"></div></div>
@@ -607,7 +607,7 @@
 </div>
 <div class="mf-title">사업장 정보</div>
 <div class="mf-grid">
-<div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>납품처명</label><input type="text" id="edit_supplier"></div></div>
+<div class="mf-cell" style="grid-column: span 2;"><div class="form-group" style="position:relative;"><label>납품처명</label><input type="text" id="edit_supplier" autocomplete="off" oninput="supplierSuggestShow('edit')" onfocus="supplierSuggestShow('edit')" onblur="setTimeout(function(){supplierSuggestHide('edit')},180)"><div id="edit_supplier_suggest" class="agency-suggest" style="display:none;"></div></div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>사업자번호</label><input type="text" id="edit_biz_no" onblur="autoFillTaxContactByBizNo('edit_biz_no', 'edit_tax_name', 'edit_tax_phone', 'edit_tax_email')"></div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>지역</label><select id="edit_region"><option value="">자동 (주소 기준)</option><option value="서울">서울</option><option value="경기">경기</option><option value="인천">인천</option><option value="부산">부산</option><option value="대구">대구</option><option value="광주">광주</option><option value="대전">대전</option><option value="울산">울산</option><option value="세종">세종</option><option value="강원">강원</option><option value="충북">충북</option><option value="충남">충남</option><option value="전북">전북</option><option value="전남">전남</option><option value="경북">경북</option><option value="경남">경남</option><option value="제주">제주</option></select></div></div>
 <div class="mf-cell" style="grid-column: span 6;"><div class="form-group"><label>주소 <span style="font-weight:500; color:#94a3b8;">(지역은 이 주소 기준으로 자동 분류됩니다)</span></label><input type="text" id="edit_address" placeholder="예: 서울특별시 강남구 테헤란로 123"></div></div>
@@ -8759,6 +8759,54 @@
                 ? list.map(a => `<div class="as-item" onmousedown="agencySuggestPick('${pre}','${escHtml(a.cleanKey || cleanBizNo(a.bizNo))}')"><b>${escHtml(a.agencyName || '(이름 없음)')}</b><span>${escHtml(a.bizNo || '')}</span></div>`).join('')
                 : `<div class="as-empty">일치하는 대리점이 없습니다. (직접 입력하면 새 대리점으로 사용됩니다)</div>`;
             box.style.display = 'block';
+        }
+        /* 납품처명 입력 → 기존 고객에 등록된 납품처(사업자번호 포함) 후보를 보여주고, 선택하면 사업자번호/지역/주소/세금계산서 정보 자동 입력 */
+        const SUPPLIER_SUGGEST_MAP = {
+            m: { sup: 'm_supplier', biz: 'm_biz_no', region: 'm_region', addr: 'm_address', tax: ['m_biz_no', 'm_tax_name', 'm_tax_phone', 'm_tax_email'] },
+            edit: { sup: 'edit_supplier', biz: 'edit_biz_no', region: 'edit_region', addr: 'edit_address', tax: ['edit_biz_no', 'edit_tax_name', 'edit_tax_phone', 'edit_tax_email'] }
+        };
+        let _supplierPick = [];
+        function supplierMaster() {
+            let map = {};
+            (customerDataList || []).forEach(c => {
+                let nm = String(c.supplier || '').trim();
+                if (!nm || nm === '-') return;
+                let biz = String(c.bizNo || c.store || '').trim(); if (biz === '-') biz = '';
+                let key = nm.toLowerCase() + '|' + cleanBizNo(biz);
+                let region = (c.region && c.region !== '-') ? c.region : '';
+                let e = map[key] || (map[key] = { name: nm, biz: '', region: '', address: '', cnt: 0 });
+                e.cnt++;
+                if (!e.biz && biz) e.biz = biz;
+                if (!e.region && region) e.region = region;
+                if (!e.address && c.address && c.address !== '-') e.address = c.address;
+            });
+            return Object.values(map);
+        }
+        function supplierSuggestList(q) {
+            q = (q || '').trim().toLowerCase(); let qb = cleanBizNo(q);
+            let list = supplierMaster();
+            if (q) list = list.filter(a => a.name.toLowerCase().includes(q) || (qb && cleanBizNo(a.biz).includes(qb)));
+            return list.sort((x, y) => (y.cnt - x.cnt) || x.name.localeCompare(y.name, 'ko')).slice(0, 30);
+        }
+        function supplierSuggestShow(pre) {
+            let m = SUPPLIER_SUGGEST_MAP[pre], box = document.getElementById(pre + '_supplier_suggest'), inp = document.getElementById(m.sup);
+            if (!box || !inp) return;
+            _supplierPick = supplierSuggestList(inp.value);
+            box.innerHTML = _supplierPick.length
+                ? _supplierPick.map((a, i) => `<div class="as-item" onmousedown="supplierSuggestPick('${pre}',${i})"><b>${escHtml(a.name)}</b><span>${escHtml(a.biz || '')}</span></div>`).join('')
+                : `<div class="as-empty">일치하는 납품처가 없습니다. (직접 입력하면 새 납품처로 사용됩니다)</div>`;
+            box.style.display = 'block';
+        }
+        function supplierSuggestHide(pre) { let b = document.getElementById(pre + '_supplier_suggest'); if (b) b.style.display = 'none'; }
+        function supplierSuggestPick(pre, i) {
+            let a = _supplierPick[i]; if (!a) return;
+            let m = SUPPLIER_SUGGEST_MAP[pre], g = id => document.getElementById(id);
+            g(m.sup).value = a.name;
+            if (a.biz) g(m.biz).value = a.biz;
+            if (a.region && g(m.region)) g(m.region).value = a.region;
+            if (a.address && g(m.addr)) g(m.addr).value = a.address;
+            if (a.biz && typeof autoFillTaxContactByBizNo === 'function') autoFillTaxContactByBizNo.apply(null, m.tax);
+            supplierSuggestHide(pre);
         }
         function agencySuggestHide(pre) { let b = document.getElementById(pre + '_agency_suggest'); if (b) b.style.display = 'none'; }
         function agencySuggestPick(pre, key) {
