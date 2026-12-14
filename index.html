@@ -6377,7 +6377,14 @@
         function csCell(c, m) {
             let bi = vsBillIncl(c, m), paid = bi.pay.paid || 0, bill = bi.amount || 0;
             if (paid > 0) return { t: (bill > 0 && paid < bill - 1) ? 'part' : 'paid', v: paid, bill: bill };
-            if (bill > 0) return { t: normalizeYM(c.startDate || '') === m ? 'new' : 'unpaid', v: 0, bill: bill };
+            /* 신규 = 입금 없는 달이 청구시작일의 달이거나, 그 매장의 첫 청구 달인 경우 (미납과 구분) */
+            let isStart = normalizeYM(c.startDate || '') === m;
+            if (bill > 0) {
+                let nk = normalizeMemberNo(c.no);
+                let first = !billingDataList.some(b => normalizeMemberNo(b.no) === nk && normalizeYM(b.month) < m && Number(b.amount) > 0);
+                return { t: (isStart || first) ? 'new' : 'unpaid', v: 0, bill: bill };
+            }
+            if (isStart && c.status === '사용') return { t: 'new', v: 0, bill: 0 };   // 청구시작일 달인데 청구·입금이 아직 없음
             if (c.status !== '사용') return { t: 'end', v: 0, bill: 0 };   // 중지/해지
             return { t: 'none', v: 0, bill: 0 };
         }
