@@ -2063,9 +2063,10 @@
                             <label style="font-size:11.5px; color:#475569;">메모 (선택, 검색용)<input type="text" id="rxMemo" oninput="rxHead()" style="width:100%; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;"></label>
                         </div>
                         <datalist id="rxAgencyList"></datalist>
+                        <datalist id="rxItemList"><option value="테이블오더"><option value="POS"><option value="오더POS"><option value="KIOSK"></datalist>
                         <div style="overflow:auto; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:6px;">
                             <table style="min-width:1100px;">
-                                <thead><tr><th class="text-center" style="width:36px;">No</th><th>대리점</th><th>가맹점</th><th style="width:90px;">구분</th><th style="width:80px;">품목</th><th style="width:64px;">설치 수량</th><th style="width:110px;">매출액<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:110px;">장비공급가<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:110px;">영업수수료<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th class="text-center" style="width:56px;">대당표기</th><th style="width:118px;">계산서일</th><th class="text-right" style="width:90px;">대당(자동)</th><th class="text-right" style="width:100px;">수수료<br><span style="font-weight:400; font-size:10px;">(VAT포함)</span></th><th style="width:34px;"></th></tr></thead>
+                                <thead><tr><th class="text-center" style="width:36px;">No</th><th>대리점</th><th>가맹점</th><th style="width:90px;">구분</th><th style="width:210px;">품목 / 설치 수량</th><th style="width:110px;">매출액<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:110px;">장비공급가<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:110px;">영업수수료<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:120px;">대당 수수료<br><span style="font-weight:400; font-size:10px;">(테이블오더만, 비우면 미표기)</span></th><th style="width:118px;">계산서일</th><th class="text-right" style="width:100px;">수수료<br><span style="font-weight:400; font-size:10px;">(VAT포함)</span></th><th style="width:34px;"></th></tr></thead>
                                 <tbody id="rxRowsBody"></tbody>
                             </table>
                         </div>
@@ -7903,19 +7904,26 @@
         function rxN(v) { let n = Number(String(v === undefined || v === null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
         function rxVat(n) { return Math.round(n * 1.1); }
         function rxWon(n) { return Math.round(n).toLocaleString('ko-KR'); }
-        function rxEmptyRow(prev) { return { agency: prev ? prev.agency : '', store: '', kind: prev ? prev.kind : '대리점정책', item: prev ? prev.item : '', qty: '', sales: '', supply: '', fee: '', perUnit: false, billDate: prev ? prev.billDate : '' }; }
+        function rxEmptyRow(prev) { return { agency: prev ? prev.agency : '', store: '', kind: prev ? prev.kind : '대리점정책', items: [{ item: (prev && prev.items && prev.items[0]) ? prev.items[0].item : '테이블오더', qty: '' }], sales: '', supply: '', fee: '', unit: '', billDate: prev ? prev.billDate : '' }; }
+        function rxNormRow(r) {   /* 예전 저장분(품목 1개, 대당 자동) → 새 구조 */
+            if (!r.items) r.items = [{ item: r.item || '', qty: r.qty === undefined ? '' : r.qty }];
+            r.items.forEach(it => { if (it.item === 'UP오더') it.item = '테이블오더'; });
+            if (r.unit === undefined) { let q = rxN(r.items[0] && r.items[0].qty), f = rxN(r.fee); r.unit = (r.perUnit && q && f) ? String(Math.round(f / q)) : ''; }
+            return r;
+        }
+        function rxQtyText(r) { return (r.items || []).filter(it => it.item || it.qty !== '').map(it => `${it.item || ''} ${it.qty === '' ? '' : rxN(it.qty)}대`.trim()).join(', '); }
         function rxValid(d) { return (d.rows || []).filter(r => String(r.store || '').trim()); }
         function rxBuild(d) {
             let rows = rxValid(d), rental = d.rental || '', L = [];
             let title = `[지출결의서] ${rental} 영업수수료 대리점 지급 요청의 건`;
             L.push(`내용: ${rental} 영업수수료 대리점 지급건`, '', '');
             rows.forEach(r => {
-                let sales = rxN(r.sales), supply = rxN(r.supply), fee = rxN(r.fee), qty = rxN(r.qty);
+                let sales = rxN(r.sales), supply = rxN(r.supply), fee = rxN(r.fee);
                 L.push(`대리점: ${r.agency || ''}`, `가맹점: ${r.store}`, `구분: ${r.kind || ''}`,
-                    `설치 수량: ${r.item || ''} ${r.qty === '' ? '' : qty}대`,
+                    `설치 수량: ${rxQtyText(r)}`,
                     `매출액: ${rxWon(sales)}원(VAT별도) / ${rxWon(rxVat(sales))}원(VAT포함)`,
                     `장비공급가: ${rxWon(supply)}원(VAT별도) / ${rxWon(rxVat(supply))}원(VAT포함)`,
-                    `영업수수료: ${rxWon(fee)}원(VAT별도) / ${rxWon(rxVat(fee))}원(VAT포함)` + (r.perUnit ? ` *대당 ${rxWon(qty ? fee / qty : 0)}원(VAT별도)` : ''), '', '');
+                    `영업수수료: ${rxWon(fee)}원(VAT별도) / ${rxWon(rxVat(fee))}원(VAT포함)` + (rxN(r.unit) > 0 ? ` *대당 ${rxWon(rxN(r.unit))}원(VAT별도)` : ''), '', '');
             });
             L.push('총 정산금액');
             let order = [], sum = {};
@@ -7932,14 +7940,12 @@
                 <td>${inp('agency', '', '', 'list="rxAgencyList"')}</td>
                 <td>${inp('store')}</td>
                 <td>${inp('kind')}</td>
-                <td>${inp('item')}</td>
-                <td>${inp('qty', 'text-align:right;')}</td>
+                <td>${(r.items || []).map((it, k) => `<div style="display:flex; gap:3px; margin-bottom:3px;"><input type="text" list="rxItemList" value="${escHtml(it.item)}" placeholder="품목" oninput="rxItem(${i},${k},'item',this.value)" style="flex:1; min-width:0; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;"><input type="text" value="${escHtml(it.qty)}" placeholder="수량" oninput="rxItem(${i},${k},'qty',this.value)" style="width:50px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;">${r.items.length > 1 ? `<span style="cursor:pointer; color:#ef4444; line-height:26px;" onclick="rxDelItem(${i},${k})">✕</span>` : ''}</div>`).join('')}<span style="cursor:pointer; color:#2563eb; font-size:11px;" onclick="rxAddItem(${i})">+ 품목 추가</span></td>
                 <td>${inp('sales', 'text-align:right;')}</td>
                 <td>${inp('supply', 'text-align:right;')}</td>
                 <td>${inp('fee', 'text-align:right;')}</td>
-                <td class="text-center"><input type="checkbox" ${r.perUnit ? 'checked' : ''} onchange="rxSet(${i},'perUnit',this.checked)"></td>
+                <td><div style="display:flex; gap:3px;"><input type="text" value="${escHtml(r.unit === undefined ? '' : r.unit)}" placeholder="예: 110000" oninput="rxSet(${i},'unit',this.value)" style="flex:1; min-width:0; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;"><button class="btn btn-outline" style="padding:2px 6px; font-size:11px;" title="영업수수료 ÷ 테이블오더 수량으로 채우기" onclick="rxAutoUnit(${i})">자동</button></div></td>
                 <td><input type="date" value="${escHtml(r.billDate || '')}" oninput="rxSet(${i},'billDate',this.value)" style="width:100%; padding:3px 4px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;"></td>
-                <td class="text-right" id="rxL_${i}" style="color:#64748b;"></td>
                 <td class="text-right" id="rxM_${i}" style="font-weight:700;"></td>
                 <td class="text-center"><span style="cursor:pointer; color:#ef4444;" title="이 줄 삭제" onclick="rxDelRow(${i})">✕</span></td>
             </tr>`;
@@ -7950,9 +7956,8 @@
         }
         function rxRefresh() {
             rxEdit.rows.forEach((r, i) => {
-                let l = document.getElementById('rxL_' + i), m = document.getElementById('rxM_' + i);
-                let q = rxN(r.qty), f = rxN(r.fee);
-                if (l) l.innerText = (q && f) ? rxWon(f / q) : '';
+                let m = document.getElementById('rxM_' + i);
+                let f = rxN(r.fee);
                 if (m) m.innerText = f ? rxWon(rxVat(f)) : '';
             });
             let B = rxBuild(rxEdit);
@@ -7960,6 +7965,14 @@
             document.getElementById('rxPreTitle').innerText = B.title;
             document.getElementById('rxPreTable').innerHTML = B.table.length ? B.table.map(t => '<tr>' + t.map((c, k) => `<td${k === 4 ? ' class="text-right"' : ''}>${k === 4 ? rxWon(c) : escHtml(c)}</td>`).join('') + '</tr>').join('') : '<tr><td colspan="9" style="text-align:center; color:#94a3b8; padding:14px;">가맹점을 입력하면 표시됩니다.</td></tr>';
             document.getElementById('rxSumText').innerText = `가맹점 ${B.stores}곳 · 대리점 ${B.agencies}곳 · 영업수수료 합계 ${rxWon(B.totalEx)}원(VAT별도) / ${rxWon(B.totalVat)}원(VAT포함)`;
+        }
+        function rxItem(i, k, f, v) { rxEdit.rows[i].items[k][f] = v; rxRefresh(); }
+        function rxAddItem(i) { rxEdit.rows[i].items.push({ item: '', qty: '' }); rxRenderRows(); }
+        function rxDelItem(i, k) { let it = rxEdit.rows[i].items; if (it.length > 1) it.splice(k, 1); rxRenderRows(); }
+        function rxAutoUnit(i) {
+            let r = rxEdit.rows[i], q = (r.items || []).filter(it => /테이블오더|UP오더/.test(it.item || '')).reduce((a, it) => a + rxN(it.qty), 0), f = rxN(r.fee);
+            if (!q || !f) { alert('테이블오더 수량과 영업수수료를 먼저 입력해 주세요.'); return; }
+            r.unit = String(Math.round(f / q)); rxRenderRows();
         }
         function rxSet(i, k, v) { rxEdit.rows[i][k] = v; rxRefresh(); }
         function rxHead() { rxEdit.rental = document.getElementById('rxRental').value; rxEdit.payDate = document.getElementById('rxPayDate').value; rxEdit.memo = document.getElementById('rxMemo').value; rxRefresh(); }
@@ -7970,6 +7983,7 @@
             let src = id ? vsSettle.rentalExp[id] : null;
             if (id && !src) return;
             rxEdit = src ? JSON.parse(JSON.stringify(src)) : { rental: '한국기업렌탈', payDate: '', memo: '', rows: [rxEmptyRow()] };
+            rxEdit.rows.forEach(rxNormRow);
             if (asCopy) { rxEdit.id = ''; rxEdit.payDate = ''; rxEdit.rows.forEach(r => { r.billDate = ''; }); }
             rxEdit.id = asCopy ? '' : (id || '');
             document.getElementById('rxRental').value = rxEdit.rental || '';
@@ -8031,7 +8045,7 @@
                 if (to && d.payDate > to) return false;
                 if (!q) return true;
                 let head = [d.rental, d.memo, d.payDate, d.by].join(' ').toLowerCase();
-                let m = (d.rows || []).filter(r => [r.agency, r.store, r.kind, r.item, r.billDate].join(' ').toLowerCase().includes(q));
+                let m = (d.rows || []).filter(r => [r.agency, r.store, r.kind, r.item, (r.items || []).map(x => x.item).join(' '), r.billDate].join(' ').toLowerCase().includes(q));
                 hits[d.id] = m;
                 return head.includes(q) || m.length > 0;
             });
