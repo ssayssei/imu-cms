@@ -2065,8 +2065,8 @@
                         <datalist id="rxAgencyList"></datalist>
                         <datalist id="rxItemList"><option value="테이블오더"><option value="POS"><option value="오더POS"><option value="KIOSK"></datalist>
                         <div style="overflow:auto; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:6px;">
-                            <table style="min-width:1100px;">
-                                <thead><tr><th class="text-center" style="width:36px;">No</th><th>대리점</th><th>가맹점</th><th style="width:90px;">구분</th><th style="width:210px;">품목 / 설치 수량</th><th style="width:110px;">매출액<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:110px;">장비공급가<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:110px;">영업수수료<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:120px;">대당 수수료<br><span style="font-weight:400; font-size:10px;">(테이블오더만, 비우면 미표기)</span></th><th style="width:118px;">계산서일</th><th class="text-right" style="width:100px;">수수료<br><span style="font-weight:400; font-size:10px;">(VAT포함)</span></th><th style="width:34px;"></th></tr></thead>
+                            <table style="min-width:1380px; table-layout:fixed;">
+                                <thead><tr><th class="text-center" style="width:36px;">No</th><th style="width:150px;">대리점</th><th style="width:150px;">가맹점</th><th style="width:90px;">구분</th><th style="width:210px;">품목 / 설치 수량</th><th style="width:120px;">매출액<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:120px;">장비공급가<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:120px;">영업수수료<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:120px;">대당 수수료<br><span style="font-weight:400; font-size:10px;">(테이블오더만, 비우면 미표기)</span></th><th style="width:130px;">계산서일</th><th class="text-right" style="width:100px;">수수료<br><span style="font-weight:400; font-size:10px;">(VAT포함)</span></th><th style="width:34px;"></th></tr></thead>
                                 <tbody id="rxRowsBody"></tbody>
                             </table>
                         </div>
@@ -7935,16 +7935,17 @@
         }
         function rxRowHtml(i) {
             let r = rxEdit.rows[i], inp = (k, w, ph, extra) => `<input type="text" value="${escHtml(r[k] === undefined ? '' : r[k])}" ${extra || ''} oninput="rxSet(${i},'${k}',this.value)" style="width:100%; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; ${w || ''}">`;
+            let mon = k => `<input type="text" value="${escHtml(rxFmt(r[k]))}" oninput="rxMoney(${i},'${k}',this)" style="width:100%; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;">`;
             return `<tr>
                 <td class="text-center" style="color:#94a3b8;">${i + 1}</td>
                 <td>${inp('agency', '', '', 'list="rxAgencyList"')}</td>
                 <td>${inp('store')}</td>
                 <td>${inp('kind')}</td>
                 <td>${(r.items || []).map((it, k) => `<div style="display:flex; gap:3px; margin-bottom:3px;"><input type="text" list="rxItemList" value="${escHtml(it.item)}" placeholder="품목" oninput="rxItem(${i},${k},'item',this.value)" style="flex:1; min-width:0; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;"><input type="text" value="${escHtml(it.qty)}" placeholder="수량" oninput="rxItem(${i},${k},'qty',this.value)" style="width:50px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;">${r.items.length > 1 ? `<span style="cursor:pointer; color:#ef4444; line-height:26px;" onclick="rxDelItem(${i},${k})">✕</span>` : ''}</div>`).join('')}<span style="cursor:pointer; color:#2563eb; font-size:11px;" onclick="rxAddItem(${i})">+ 품목 추가</span></td>
-                <td>${inp('sales', 'text-align:right;')}</td>
-                <td>${inp('supply', 'text-align:right;')}</td>
-                <td>${inp('fee', 'text-align:right;')}</td>
-                <td><div style="display:flex; gap:3px;"><input type="text" value="${escHtml(r.unit === undefined ? '' : r.unit)}" placeholder="예: 110000" oninput="rxSet(${i},'unit',this.value)" style="flex:1; min-width:0; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;"><button class="btn btn-outline" style="padding:2px 6px; font-size:11px;" title="영업수수료 ÷ 테이블오더 수량으로 채우기" onclick="rxAutoUnit(${i})">자동</button></div></td>
+                <td>${mon('sales')}</td>
+                <td>${mon('supply')}</td>
+                <td>${mon('fee')}</td>
+                <td><div style="display:flex; gap:3px;"><input type="text" value="${escHtml(rxFmt(r.unit))}" placeholder="예: 110,000" oninput="rxMoney(${i},'unit',this)" style="flex:1; min-width:0; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;"><button class="btn btn-outline" style="padding:2px 6px; font-size:11px;" title="영업수수료 ÷ 테이블오더 수량으로 채우기" onclick="rxAutoUnit(${i})">자동</button></div></td>
                 <td><input type="date" value="${escHtml(r.billDate || '')}" oninput="rxSet(${i},'billDate',this.value)" style="width:100%; padding:3px 4px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;"></td>
                 <td class="text-right" id="rxM_${i}" style="font-weight:700;"></td>
                 <td class="text-center"><span style="cursor:pointer; color:#ef4444;" title="이 줄 삭제" onclick="rxDelRow(${i})">✕</span></td>
@@ -7966,6 +7967,8 @@
             document.getElementById('rxPreTable').innerHTML = B.table.length ? B.table.map(t => '<tr>' + t.map((c, k) => `<td${k === 4 ? ' class="text-right"' : ''}>${k === 4 ? rxWon(c) : escHtml(c)}</td>`).join('') + '</tr>').join('') : '<tr><td colspan="9" style="text-align:center; color:#94a3b8; padding:14px;">가맹점을 입력하면 표시됩니다.</td></tr>';
             document.getElementById('rxSumText').innerText = `가맹점 ${B.stores}곳 · 대리점 ${B.agencies}곳 · 영업수수료 합계 ${rxWon(B.totalEx)}원(VAT별도) / ${rxWon(B.totalVat)}원(VAT포함)`;
         }
+        function rxFmt(v) { let t = String(v === undefined || v === null ? '' : v).replace(/[^0-9\-]/g, ''); if (!t || t === '-') return t; let neg = t[0] === '-'; t = t.replace(/-/g, ''); return (neg ? '-' : '') + Number(t).toLocaleString('ko-KR'); }
+        function rxMoney(i, k, el) { let f = rxFmt(el.value); el.value = f; rxSet(i, k, f); }
         function rxItem(i, k, f, v) { rxEdit.rows[i].items[k][f] = v; rxRefresh(); }
         function rxAddItem(i) { rxEdit.rows[i].items.push({ item: '', qty: '' }); rxRenderRows(); }
         function rxDelItem(i, k) { let it = rxEdit.rows[i].items; if (it.length > 1) it.splice(k, 1); rxRenderRows(); }
