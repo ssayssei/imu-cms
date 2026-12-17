@@ -1047,11 +1047,14 @@
             </div>
 
             <div class="parent-menu open" onclick="toggleParent(this)">
-                <span>렌탈</span><span class="arrow-icon">▼</span>
+                <span>지출결의서</span><span class="arrow-icon">▼</span>
             </div>
             <div class="submenu open">
-                <div class="sub-item" onclick="switchCategory('rentalExp', this, '렌탈 > 렌탈 정산 지출결의서')">
-                    렌탈 정산 지출결의서
+                <div class="sub-item" onclick="switchCategory('rentalExp', this, '지출결의서 > 렌탈 정산')">
+                    렌탈 정산
+                </div>
+                <div class="sub-item" onclick="switchCategory('refundExp', this, '지출결의서 > 환불')">
+                    환불
                 </div>
             </div>
 
@@ -2088,6 +2091,64 @@
                         <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
                             <button class="btn btn-outline" onclick="closeModal('rxModal')">닫기</button>
                             <button class="btn btn-primary" id="rxSaveBtn" onclick="rxSave()">저장</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-refundExp" class="view-section">
+                <div class="content-card" style="margin-bottom:16px; padding:14px 18px;">
+                    <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;">
+                        <div>
+                            <div style="font-size:18px; font-weight:800; color:#0f172a;">환불 지출결의서</div>
+                            <div style="font-size:12px; color:#64748b; margin-top:2px;">과입금 · 주문취소 · 부분취소 · 알림톡 · 오입금 중 종류를 고르면 해당 양식으로 제목/본문/상단 표가 만들어지고, 작성 내역이 보관됩니다</div>
+                        </div>
+                        <button class="btn btn-primary" id="rfNewBtn" onclick="rfOpen('')">+ 새 환불 지결 작성</button>
+                    </div>
+                </div>
+                <div class="content-card">
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;">
+                        <input type="text" id="rfSearch" placeholder="거래처명, 사업자번호, 품목, 예금주 검색" oninput="rfRenderList()" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; width:280px;">
+                        <select id="rfTypeFilter" class="filter-select" onchange="rfRenderList()"><option value="">전체 종류</option><option>과입금</option><option>주문취소</option><option>부분취소</option><option>알림톡</option><option>오입금</option><option>중복입금</option></select>
+                        <span style="font-size:12px; color:#64748b;">지급요청일</span>
+                        <input type="date" id="rfFrom" onchange="rfRenderList()" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+                        <span style="font-size:12px; color:#64748b;">~</span>
+                        <input type="date" id="rfTo" onchange="rfRenderList()" style="padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+                        <button class="btn btn-outline" onclick="['rfSearch','rfTypeFilter','rfFrom','rfTo'].forEach(i=>document.getElementById(i).value='');rfRenderList();">초기화</button>
+                        <span id="rfCount" style="font-size:12px; color:#64748b; margin-left:auto;"></span>
+                    </div>
+                    <div class="table-container"><table>
+                        <thead><tr><th class="text-center" style="width:44px;">NO.</th><th>지급요청일</th><th>종류</th><th>거래처명</th><th>입금일 / 입금액</th><th class="text-right">환불금액(VAT포함)</th><th>작성</th><th class="text-center" style="width:150px;">관리</th></tr></thead>
+                        <tbody id="rfListBody"></tbody>
+                    </table></div>
+                </div>
+
+                <div id="rfModal" class="modal-overlay">
+                    <div class="modal-card modal-card-large" style="width:1180px; max-width:96vw; max-height:94vh; overflow:auto;">
+                        <div class="modal-header">
+                            <span id="rfModalTitle">환불 지출결의서</span>
+                            <span style="cursor:pointer;" onclick="closeModal('rfModal')">✕</span>
+                        </div>
+                        <div id="rfTypeBar" style="display:flex; gap:6px; margin-bottom:10px;"></div>
+                        <div id="rfFields" style="margin-bottom:8px;"></div>
+                        <div id="rfSumText" style="font-size:12.5px; font-weight:700; color:#1d4ed8; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px; padding:8px 12px; margin-bottom:12px;"></div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                            <div>
+                                <div style="display:flex; align-items:center; margin-bottom:4px;"><b style="font-size:13px; flex:1;">③ 본문</b><button class="btn btn-outline" onclick="rfCopy('body')">본문 복사</button></div>
+                                <pre id="rfPreBody" style="margin:0; background:#f8fafc; border:1.5px dashed #60a5fa; border-radius:6px; padding:10px 12px; font-size:12px; line-height:1.55; max-height:360px; overflow:auto; white-space:pre-wrap; font-family:inherit;"></pre>
+                            </div>
+                            <div>
+                                <div style="display:flex; align-items:center; margin-bottom:4px;"><b style="font-size:13px; flex:1;">① 제목 · ② 상단 표</b><button class="btn btn-outline" style="margin-right:6px;" onclick="rfCopy('title')">제목 복사</button><button class="btn btn-outline" onclick="rfCopy('table')">상단 표 복사</button></div>
+                                <div id="rfPreTitle" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px 10px; font-size:12px; font-weight:700; margin-bottom:8px;"></div>
+                                <div style="overflow:auto; border:1px solid #e2e8f0; border-radius:6px;">
+                                    <table style="font-size:11.5px;"><thead><tr><th>지급요청일</th><th>계산서일</th><th>결제방법</th><th>적요</th><th class="text-right">금액(VAT포함)</th><th>증빙</th><th>계정명</th><th>거래처명</th><th>비용센터</th></tr></thead><tbody id="rfPreTable"></tbody></table>
+                                </div>
+                                <div style="font-size:11px; color:#64748b; margin-top:4px;">※ 상단 표 복사는 헤더 없이 탭으로 구분되어 복사됩니다. 입금내역 표(거래일시·적요 등)는 본문 붙여넣기 후 더존에서 직접 붙여 주세요.</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+                            <button class="btn btn-outline" onclick="closeModal('rfModal')">닫기</button>
+                            <button class="btn btn-primary" id="rfSaveBtn" onclick="rfSave()">저장</button>
                         </div>
                     </div>
                 </div>
@@ -4728,7 +4789,7 @@
 
         function vsNormalize() {
             if (!vsSettle || typeof vsSettle !== 'object') vsSettle = {};
-            ['snapshots', 'overrides', 'fx', 'invoices', 'manual', 'confirmed', 'generated', 'commConfirmed', 'commPrev', 'viscPrev', 'pbConfirmed', 'pbPrev', 'viscEdit', 'listChecks', 'commManual', 'payClosed', 'billClosed', 'rentalExp'].forEach(k => {
+            ['snapshots', 'overrides', 'fx', 'invoices', 'manual', 'confirmed', 'generated', 'commConfirmed', 'commPrev', 'viscPrev', 'pbConfirmed', 'pbPrev', 'viscEdit', 'listChecks', 'commManual', 'payClosed', 'billClosed', 'rentalExp', 'refundExp'].forEach(k => {
                 if (!vsSettle[k] || typeof vsSettle[k] !== 'object') vsSettle[k] = {};
             });
             if (!Array.isArray(vsSettle.confirmLog)) vsSettle.confirmLog = [];
@@ -7590,6 +7651,7 @@
             if (category === 'paybackCustomer') renderPaybackCustomer();
             if (category === 'payback') renderPaybackSettle();
             if (category === 'rentalExp') rxRenderList();
+            if (category === 'refundExp') rfRenderList();
             if (category === 'viscovery') {
                 renderViscoveryDashboard();
                 if (!vsLiveFx) vsFetchLiveFx(false);
@@ -7987,6 +8049,230 @@
                     <td class="text-right" style="font-weight:700;">${rxWon(d.totalVat || 0)}</td><td><div>${escHtml(d.by || '-')}</div><div class="sub-text">${escHtml(String(d.at || '').slice(0, 10))}</div></td>
                     <td class="text-center" onclick="event.stopPropagation()"><button class="btn-action" onclick="rxOpen('${d.id}')">열기</button>${can ? ` <button class="btn-action" onclick="rxOpen('${d.id}', true)" title="내용을 복사해 새 지결 작성">복제</button> <button class="btn-action" style="color:#e11d48;" onclick="rxDelete('${d.id}')">삭제</button>` : ''}</td></tr>`;
             }).join('') : '<tr><td colspan="9" style="text-align:center; color:#94a3b8; padding:28px;">저장된 지출결의서가 없습니다. [+ 새 지결 작성]으로 만들어 보세요.</td></tr>';
+        }
+
+        /* ===================== 환불 지출결의서 ===================== */
+        const RF_TYPES = ['과입금', '주문취소', '부분취소', '알림톡', '오입금', '중복입금'];
+        const RF_ATTACH = {
+            '과입금': '통장사본\n주문내역(VAT별도)\n입금내역', '주문취소': '통장사본\n입금내역',
+            '부분취소': '통장사본\n입금내역\n주문내역\n매출내역', '알림톡': '통장사본\n입금내역', '오입금': '통장사본\n입금내역', '중복입금': '통장사본\n입금내역 2건'
+        };
+        const RF_MODES = ['환불금액에서 차감', '대리점 부담'];
+        let rf = null;
+        function rfToday() { let d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        function rfKDate(v) { let m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[1]}년 ${m[2]}월 ${m[3]}일` : ''; }
+        function rfNew() {
+            return { id: '', type: '과입금', name: '', partner: '', biz: '', billDate: rfToday(), payDate: '', bank: '하나은행', depDate: '', depAmt: '', orderEx: '',
+                reason: '', ship: '미출고', shipFee: '', shipMode: '환불금액에서 차감', retFee: '', retMode: '환불금액에서 차감',
+                items: [{ name: '', qty: '', amt: '' }], rBank: '', rAcct: '', rHolder: '', charge: '', used: '', attach: RF_ATTACH['과입금'], extra: '', memo: '',
+                store: '', refundAmt: '', dups: [{ who: '', role: '대리점', date: '', amt: '' }, { who: '', role: '가맹점', date: '', amt: '' }] };
+        }
+        function rfCalc(d) {
+            let dep = rxN(d.depAmt), r = { dep: dep, ded: 0, cancel: 0, orderIn: 0, charge: 0, used: 0, refund: 0 };
+            if (d.ship === '출고' && (d.type === '주문취소' || d.type === '부분취소'))
+                r.ded = (d.shipMode === '환불금액에서 차감' ? rxN(d.shipFee) : 0) + (d.retMode === '환불금액에서 차감' ? rxN(d.retFee) : 0);
+            if (d.type === '과입금') { r.orderIn = rxVat(rxN(d.orderEx)); r.refund = dep - r.orderIn; }
+            else if (d.type === '주문취소') r.refund = dep - r.ded;
+            else if (d.type === '부분취소') { r.cancel = (d.items || []).reduce((a, it) => a + rxN(it.amt), 0); r.refund = r.cancel - r.ded; }
+            else if (d.type === '중복입금') { let a = ((d.dups || [])[0] || {}).amt; r.dep = rxN(a); r.refund = String(d.refundAmt) !== '' ? rxN(d.refundAmt) : rxN(a); }
+            else if (d.type === '알림톡') { r.charge = String(d.charge) === '' ? dep : rxN(d.charge); r.used = rxN(d.used); r.refund = r.charge - r.used; }
+            else r.refund = dep;
+            return r;
+        }
+        function rfBuild(d) {
+            let c = rfCalc(d), nm = d.name || '', t = d.type, W = x => rxWon(x);
+            let title = `[지출결의서] ${nm}${d.biz ? '(' + d.biz + ')' : ''} ${t === '알림톡' ? '알림톡 ' : ''}환불 요청의 건`;
+            let memo = ({ '과입금': '주문금액보다 과입금 환불 요청', '주문취소': `${d.reason || ''} 주문취소 환불 요청`, '부분취소': `${nm} 부분취소 환불 요청`, '알림톡': `${nm} 알림톡 미사용 환불`, '오입금': `${nm} 오입금 환불 요청` })[t];
+            if (t === '중복입금') {
+                let ds = (d.dups || []).filter(x => x.who || x.amt || x.date);
+                let lab = x => (x.role ? x.role + '(' + (x.who || '') + ')' : (x.who || ''));
+                let first = ds[0] || {}, who1 = first.who || nm;
+                let names = ds.map(lab);
+                let txt = `내용: ${d.store || ''} 주문 건에 대해 ` + (names.length > 1 ? names.slice(0, -1).join(', ') + '과 ' + names[names.length - 1] + '이 각각 입금하여' : (names[0] || '') + ' 입금') + ` 중복입금 발생, ${names[0] || ''} 입금분 환불 요청`;
+                let M = [txt, '', ''];
+                ds.forEach(x => M.push(x.who || '', `당사 ${d.bank || ''} 입금일: ${rfKDate(x.date)}`, `입금금액: ${W(rxN(x.amt))}원`, '', ''));
+                M.push(`중복입금금액: ${W(c.refund)}원(VAT포함)`, `환불금액(${who1}): ${W(c.refund)}원(VAT포함)`, ...String(d.extra || '').split('\n').filter(x => x.trim()), '', '', '- 별첨자료 -', '');
+                String(d.attach || '').split('\n').filter(x => x.trim()).forEach(a => M.push('- ' + a.trim().replace(/^-\s*/, '')));
+                M.push('', '상기내역 확인 후 결재 요청 드립니다.', '', '감사합니다.');
+                return { title: title, body: M.join('\n'), table: [[d.payDate || '', d.billDate || '', '외상', `${nm} 중복입금 환불건`, c.refund, '기타', '임시자산및비용', d.partner || nm, '국내영업']], calc: c };
+            }
+            let L = [`내용: ${memo}`, '', `당사 ${d.bank || ''} 입금일: ${rfKDate(d.depDate)}`, `입금금액: ${W(c.dep)}원`, '', ''];
+            let refundLine = `환불금액: ${W(c.refund)}원`;
+            let dedTxt = () => (c.ded > 0 ? ' *' + (t === '부분취소' ? '취소금액' : '입금액') + (d.shipMode === '환불금액에서 차감' ? '-출고배송비' : '') + (d.retMode === '환불금액에서 차감' ? '-반품배송비' : '') : '');
+            let ship = d.ship === '출고';
+            let shipLines = () => [`출고배송비: ${d.shipMode === '환불금액에서 차감' ? W(rxN(d.shipFee)) + '원(VAT포함)' : '대리점 부담'}`, `반품배송비: ${d.retMode === '환불금액에서 차감' ? W(rxN(d.retFee)) + '원(VAT포함)' : '대리점 부담'}`];
+            let extra = String(d.extra || '').split('\n').filter(x => x.trim());
+            let bank = `환불통장: ${d.rBank || ''}/${d.rAcct || ''}/${d.rHolder || ''}`;
+            if (t === '과입금') {
+                L.push(`주문금액: ${W(rxN(d.orderEx))}원(VAT별도) / ${W(c.orderIn)}원(VAT포함)`, `과입금액: ${W(c.refund)}원(VAT포함)`, '', '', `환불금액: ${W(c.refund)}원(VAT포함)`, ...extra, '');
+            } else if (t === '주문취소') {
+                L.push(ship ? '출고 후 주문취소 완료' : '미출고 상태에서 주문취소 완료', '');
+                if (ship) L.push('', ...shipLines());
+                L.push('', `환불금액: ${W(c.refund)}원(VAT포함)${dedTxt()}`, ...extra, '');
+            } else if (t === '부분취소') {
+                let its = (d.items || []).filter(it => String(it.name || '').trim()), multi = its.length > 1;
+                let ex = x => Math.round(x / 1.1);
+                L.push(multi ? '취소품목/수량:' : `취소품목/수량: ${its[0] ? its[0].name : ''}/${its[0] ? its[0].qty : ''}`);
+                if (multi) its.forEach(it => L.push(`  - ${it.name}/${it.qty} : ${W(ex(rxN(it.amt)))}원(VAT별도) / ${W(rxN(it.amt))}원(VAT포함)`));
+                L.push(`${multi ? '취소금액 합계: ' : '취소금액: '}${W(ex(c.cancel))}원(VAT별도) / ${W(c.cancel)}원(VAT포함)`);
+                if (!ship) L.push('미출고 상태에서 부분취소 완료');
+                L.push('');
+                if (ship) L.push('', ...shipLines());
+                L.push('', `환불금액: ${W(c.refund)}원(VAT포함)${dedTxt()}`, ...extra, bank, '');
+            } else if (t === '알림톡') {
+                L.push(`충전금액: ${W(c.charge)}원`, `사용금액: ${W(c.used)}원`, '*알림톡 잔여금액 삭제완료', '', '', `환불금액: ${W(c.refund)}원 *충전금액-사용금액`, ...extra, '');
+            } else {
+                L.push(`환불금액: ${W(c.refund)}원`, ...extra, bank, '');
+            }
+            L.push('- 별첨자료 -', '');
+            String(d.attach || '').split('\n').filter(x => x.trim()).forEach(a => L.push('- ' + a.trim().replace(/^-\s*/, '')));
+            L.push('', '', '상기내역 확인 후 결재 요청 드립니다.', '', '감사합니다.');
+            let summary = ({ '과입금': '과입금 환불건', '주문취소': '주문취소 환불건', '부분취소': '부분취소 환불건', '알림톡': '알림톡 미사용 환불건', '오입금': '오입금 환불건' })[t];
+            let table = [d.payDate || '', d.billDate || '', '외상', `${nm} ${summary}`, c.refund, '기타', '임시자산및비용', d.partner || nm, '국내영업'];
+            return { title: title, body: L.join('\n'), table: [table], calc: c };
+        }
+        function rfField(key, label, o) {
+            o = o || {}; let v = rf[key] === undefined ? '' : rf[key], span = o.span || 1;
+            let st = 'width:100%; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px; font-size:13px;' + (o.num ? ' text-align:right;' : '');
+            let inner;
+            if (o.opts) inner = `<select onchange="rfSet('${key}',this.value,${o.rerender ? 'true' : 'false'})" style="${st}">${o.opts.map(x => `<option${x === v ? ' selected' : ''}>${escHtml(x)}</option>`).join('')}</select>`;
+            else if (o.area) inner = `<textarea rows="${o.area}" oninput="rfSet('${key}',this.value)" style="${st} font-family:inherit;">${escHtml(v)}</textarea>`;
+            else inner = `<input type="${o.date ? 'date' : 'text'}" value="${escHtml(v)}" ${o.ph ? `placeholder="${escHtml(o.ph)}"` : ''} oninput="rfSet('${key}',this.value)" style="${st}">`;
+            return `<label style="font-size:11.5px; color:#475569; grid-column:span ${span};">${label}${inner}${o.hint ? `<span style="display:block; font-size:10.5px; color:#94a3b8; margin-top:2px;">${o.hint}</span>` : ''}</label>`;
+        }
+        function rfRenderFields() {
+            let t = rf.type, F = rfField, h = [];
+            h.push(F('name', '거래처명 (제목·적요용)', { span: 1 }), F('partner', '거래처명 칸 (정식 상호, 비우면 위와 동일)'), F('biz', '사업자번호 (선택)', { hint: '적으면 제목에 (6131827829)처럼 붙어요' }));
+            h.push(F('payDate', '지급요청일', { date: 1 }), F('billDate', '계산서일', { date: 1 }), F('bank', '당사 입금 은행'));
+            if (t !== '중복입금') h.push(F('depDate', '입금일', { date: 1 }), F('depAmt', '입금액', { num: 1 }));
+            if (t === '중복입금') h.push(F('store', '주문 매장(가맹점)명', { hint: "'내용: ○○ 주문 건에 대해…'의 ○○ 부분" }), F('refundAmt', '환불금액 (VAT포함)', { num: 1, hint: '비우면 첫 번째 입금액(환불 대상)과 같게' }));
+            if (t === '과입금') h.push(F('orderEx', '주문금액 (VAT별도)', { num: 1, hint: '부가세 10%는 자동으로 붙어요' }));
+            if (t === '주문취소') h.push(F('reason', '취소 사유', { ph: '예: 가맹점 변심으로', hint: "'내용: ○○ 주문취소 환불 요청'의 ○○ 부분" }));
+            if (t === '알림톡') h.push(F('charge', '충전금액', { num: 1, hint: '비우면 입금액과 같게' }), F('used', '사용금액', { num: 1 }));
+            let html = `<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px 12px;">${h.join('')}</div>`;
+            if (t === '중복입금') {
+                html += `<div style="margin-top:10px; font-size:12px; font-weight:700; color:#334155;">입금 내역 <span style="font-weight:400; color:#94a3b8;">(첫 번째 줄이 환불 대상 입금입니다 · 입금자명이 비면 거래처명으로 표시)</span></div>
+                    <table style="margin-top:4px;"><thead><tr><th style="width:100px;">구분</th><th>입금자명</th><th style="width:150px;">입금일</th><th style="width:150px;">입금액</th><th style="width:34px;"></th></tr></thead><tbody>` +
+                    rf.dups.map((x, i) => `<tr><td><select onchange="rfDup(${i},'role',this.value)" style="width:100%; padding:4px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;">${['대리점', '가맹점', ''].map(o => `<option value="${o}"${o === x.role ? ' selected' : ''}>${o || '(구분 없음)'}</option>`).join('')}</select></td>
+                        <td><input type="text" value="${escHtml(x.who)}" oninput="rfDup(${i},'who',this.value)" style="width:100%; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;"></td>
+                        <td><input type="date" value="${escHtml(x.date)}" oninput="rfDup(${i},'date',this.value)" style="width:100%; padding:3px 4px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;"></td>
+                        <td><input type="text" value="${escHtml(x.amt)}" oninput="rfDup(${i},'amt',this.value)" style="width:100%; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;"></td>
+                        <td class="text-center"><span style="cursor:pointer; color:#ef4444;" onclick="rfDelDup(${i})">✕</span></td></tr>`).join('') +
+                    `</tbody></table><button class="btn btn-outline" style="margin-top:6px;" onclick="rfAddDup()">+ 입금 추가</button>`;
+            }
+            if (t === '부분취소') {
+                html += `<div style="margin-top:10px; font-size:12px; font-weight:700; color:#334155;">취소 품목 <span style="font-weight:400; color:#94a3b8;">(금액은 VAT포함 · 2개 이상이면 본문에 품목별 금액도 붙어요)</span></div>
+                    <table style="margin-top:4px;"><thead><tr><th>품목명</th><th style="width:100px;">수량</th><th style="width:140px;">금액 (VAT포함)</th><th style="width:34px;"></th></tr></thead><tbody>` +
+                    rf.items.map((it, i) => `<tr><td><input type="text" value="${escHtml(it.name)}" oninput="rfItem(${i},'name',this.value)" style="width:100%; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;"></td>
+                        <td><input type="text" value="${escHtml(it.qty)}" placeholder="예: 12EA" oninput="rfItem(${i},'qty',this.value)" style="width:100%; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;"></td>
+                        <td><input type="text" value="${escHtml(it.amt)}" oninput="rfItem(${i},'amt',this.value)" style="width:100%; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;"></td>
+                        <td class="text-center"><span style="cursor:pointer; color:#ef4444;" onclick="rfDelItem(${i})">✕</span></td></tr>`).join('') +
+                    `</tbody></table><button class="btn btn-outline" style="margin-top:6px;" onclick="rfAddItem()">+ 품목 추가</button>`;
+            }
+            if (t === '주문취소' || t === '부분취소') {
+                let g = [F('ship', '출고 상태', { opts: ['미출고', '출고'], rerender: true })];
+                if (rf.ship === '출고') g.push(F('shipFee', '출고배송비 (VAT포함)', { num: 1 }), F('shipMode', '출고배송비 처리', { opts: RF_MODES }), F('retFee', '반품배송비 (VAT포함)', { num: 1 }), F('retMode', '반품배송비 처리', { opts: RF_MODES }));
+                html += `<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px 12px; margin-top:10px;">${g.join('')}</div>`;
+            }
+            if (t === '부분취소' || t === '오입금') html += `<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px 12px; margin-top:10px;">${F('rBank', '환불 은행')}${F('rAcct', '환불 계좌번호')}${F('rHolder', '예금주')}</div>`;
+            html += `<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px 12px; margin-top:10px;">${F('attach', '별첨자료 (한 줄에 하나)', { area: 4 })}${F('extra', '추가 문구 (환불금액 바로 아래 줄, 선택)', { area: 4, hint: '예: *선수금 처리 완료' })}${F('memo', '메모 (본문에는 안 나오고 검색용)', { area: 4 })}</div>`;
+            document.getElementById('rfFields').innerHTML = html;
+        }
+        function rfRenderTypeBar() {
+            document.getElementById('rfTypeBar').innerHTML = RF_TYPES.map(t => `<button class="btn ${t === rf.type ? 'btn-primary' : 'btn-outline'}" onclick="rfType('${t}')">${t}</button>`).join('');
+        }
+        function rfType(t) {
+            if (t === rf.type) return;
+            if (rf.attach === RF_ATTACH[rf.type] || !String(rf.attach || '').trim()) rf.attach = RF_ATTACH[t];
+            rf.type = t; rfRenderTypeBar(); rfRenderFields(); rfRefresh();
+        }
+        function rfRefresh() {
+            let B = rfBuild(rf), c = B.calc, t = rf.type;
+            document.getElementById('rfPreBody').innerText = B.body;
+            document.getElementById('rfPreTitle').innerText = B.title;
+            document.getElementById('rfPreTable').innerHTML = '<tr>' + B.table[0].map((x, k) => `<td${k === 4 ? ' class="text-right"' : ''}>${k === 4 ? rxWon(x) : escHtml(x)}</td>`).join('') + '</tr>';
+            let parts = [];
+            if (t === '과입금') parts.push(`주문금액(VAT포함) ${rxWon(c.orderIn)}원`);
+            if (t === '부분취소') parts.push(`취소금액 합계 ${rxWon(c.cancel)}원`);
+            if (c.ded) parts.push(`차감 배송비 ${rxWon(c.ded)}원`);
+            document.getElementById('rfSumText').innerText = (parts.length ? parts.join(' · ') + ' → ' : '') + `환불금액 ${rxWon(c.refund)}원 (VAT포함)`;
+        }
+        function rfSet(k, v, rerender) { rf[k] = v; if (rerender) rfRenderFields(); rfRefresh(); }
+        function rfItem(i, k, v) { rf.items[i][k] = v; rfRefresh(); }
+        function rfDup(i, k, v) { rf.dups[i][k] = v; if (k === 'who' && i === 0 && !rf.name) { } rfRefresh(); }
+        function rfFixAttach() { let n = rf.dups.length; rf.attach = String(rf.attach || '').replace(/입금내역 \d+건/, '입금내역 ' + n + '건'); }
+        function rfAddDup() { rf.dups.push({ who: '', role: '', date: '', amt: '' }); rfFixAttach(); rfRenderFields(); rfRefresh(); }
+        function rfDelDup(i) { if (rf.dups.length <= 1) return; rf.dups.splice(i, 1); rfFixAttach(); rfRenderFields(); rfRefresh(); }
+        function rfAddItem() { rf.items.push({ name: '', qty: '', amt: '' }); rfRenderFields(); }
+        function rfDelItem(i) { rf.items.splice(i, 1); if (!rf.items.length) rf.items.push({ name: '', qty: '', amt: '' }); rfRenderFields(); rfRefresh(); }
+        function rfOpen(id, asCopy) {
+            vsNormalize();
+            let src = id ? vsSettle.refundExp[id] : null;
+            if (id && !src) return;
+            rf = Object.assign(rfNew(), src ? JSON.parse(JSON.stringify(src)) : {});
+            if (!rf.items || !rf.items.length) rf.items = [{ name: '', qty: '', amt: '' }];
+            if (!rf.dups || !rf.dups.length) rf.dups = rfNew().dups;
+            if (asCopy) { rf.id = ''; rf.payDate = ''; rf.billDate = rfToday(); }
+            document.getElementById('rfModalTitle').innerText = rf.id ? '환불 지출결의서 (저장된 내역)' : '환불 지출결의서 - 새로 작성';
+            document.getElementById('rfSaveBtn').style.display = vsCanEdit() ? '' : 'none';
+            rfRenderTypeBar(); rfRenderFields(); rfRefresh();
+            openModal('rfModal');
+        }
+        function rfCopy(what) {
+            let B = rfBuild(rf);
+            let text = what === 'title' ? B.title : what === 'body' ? B.body : B.table.map(t => t.join('\t')).join('\n');
+            let label = what === 'title' ? '제목' : what === 'body' ? '본문' : '상단 표';
+            let done = () => rxToast(label + ' 복사됨');
+            let fb = () => { let ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed; opacity:0;'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { alert('복사 실패'); } ta.remove(); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fb); else fb();
+        }
+        function rfSave() {
+            if (!vsCanEdit()) { alert('저장 권한이 없습니다.'); return; }
+            if (!String(rf.name || '').trim()) { alert('거래처명을 입력해 주세요.'); return; }
+            if (!rf.payDate) { alert('지급요청일을 입력해 주세요.'); return; }
+            vsNormalize();
+            let now = new Date().toISOString(), by = currentUser ? (currentUser.name || currentUser.id) : '';
+            let id = rf.id || ('rf' + Date.now()), old = vsSettle.refundExp[id], B = rfBuild(rf);
+            let rec = JSON.parse(JSON.stringify(rf));
+            Object.assign(rec, { id: id, refund: B.calc.refund, at: old ? old.at : now, by: old ? old.by : by, updAt: now, updBy: by });
+            vsSettle.refundExp[id] = rec; rf.id = id;
+            vsSave(); rfRenderList();
+            document.getElementById('rfModalTitle').innerText = '환불 지출결의서 (저장된 내역)';
+            rxToast('저장되었습니다');
+        }
+        function rfDelete(id) {
+            if (!vsCanEdit()) { alert('삭제 권한이 없습니다.'); return; }
+            vsNormalize(); let d = vsSettle.refundExp[id]; if (!d) return;
+            if (!confirm(`[${d.payDate} ${d.name} ${d.type}] 환불 지출결의서 내역을 삭제할까요?`)) return;
+            delete vsSettle.refundExp[id]; vsSave(); rfRenderList();
+        }
+        function rfRenderList() {
+            vsNormalize();
+            let g = id => document.getElementById(id).value;
+            let q = (g('rfSearch') || '').trim().toLowerCase(), ty = g('rfTypeFilter'), from = g('rfFrom'), to = g('rfTo');
+            let all = Object.values(vsSettle.refundExp).sort((a, b) => String(b.payDate).localeCompare(String(a.payDate)) || String(b.at).localeCompare(String(a.at)));
+            let list = all.filter(d => {
+                if (ty && d.type !== ty) return false;
+                if (from && d.payDate < from) return false;
+                if (to && d.payDate > to) return false;
+                if (!q) return true;
+                let hay = [d.name, d.partner, d.biz, d.type, d.reason, d.memo, d.rHolder, d.store, d.payDate, d.depDate, d.by].concat((d.items || []).map(it => it.name)).concat((d.dups || []).map(x => x.who)).join(' ').toLowerCase();
+                return hay.includes(q);
+            });
+            document.getElementById('rfCount').innerText = `${list.length}건` + (list.length !== all.length ? ` (전체 ${all.length}건)` : '');
+            let can = vsCanEdit();
+            document.getElementById('rfNewBtn').style.display = can ? '' : 'none';
+            let col = { '과입금': '#2563eb', '주문취소': '#dc2626', '부분취소': '#d97706', '알림톡': '#059669', '오입금': '#7c3aed', '중복입금': '#0891b2' };
+            let hl = t => { t = escHtml(t); if (!q) return t; let e = escHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return t.replace(new RegExp(e, 'ig'), m => `<mark style="background:#fde68a; padding:0;">${m}</mark>`); };
+            document.getElementById('rfListBody').innerHTML = list.length ? list.map((d, i) => `<tr style="cursor:pointer;" onclick="rfOpen('${d.id}')">
+                <td class="text-center">${list.length - i}</td><td style="font-weight:700;">${escHtml(d.payDate)}</td>
+                <td><span style="font-size:11px; font-weight:700; color:#fff; background:${col[d.type] || '#64748b'}; padding:2px 8px; border-radius:10px;">${escHtml(d.type)}</span></td>
+                <td style="font-weight:600;">${hl(d.name)}${d.biz ? `<div class="sub-text">${hl(d.biz)}</div>` : ''}${d.type === '부분취소' && (d.items || []).some(it => it.name) ? `<div class="sub-text">${hl((d.items || []).map(it => it.name).filter(Boolean).join(', '))}</div>` : ''}</td>
+                <td>${escHtml((d.type === '중복입금' ? ((d.dups || [])[0] || {}).date : d.depDate) || '-')}<div class="sub-text">${rxWon(rxN(d.type === '중복입금' ? ((d.dups || [])[0] || {}).amt : d.depAmt))}원</div></td>
+                <td class="text-right" style="font-weight:700;">${rxWon(d.refund || 0)}</td>
+                <td><div>${escHtml(d.by || '-')}</div><div class="sub-text">${escHtml(String(d.at || '').slice(0, 10))}</div></td>
+                <td class="text-center" onclick="event.stopPropagation()"><button class="btn-action" onclick="rfOpen('${d.id}')">열기</button>${can ? ` <button class="btn-action" onclick="rfOpen('${d.id}', true)" title="내용을 복사해 새로 작성">복제</button> <button class="btn-action" style="color:#e11d48;" onclick="rfDelete('${d.id}')">삭제</button>` : ''}</td></tr>`).join('')
+                : '<tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:28px;">저장된 환불 지출결의서가 없습니다. [+ 새 환불 지결 작성]으로 만들어 보세요.</td></tr>';
         }
 
         function openModal(id) { document.getElementById(id).style.display = 'flex'; }
