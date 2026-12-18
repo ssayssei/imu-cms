@@ -513,7 +513,7 @@
                     <select id="m_status"><option value="사용">사용</option><option value="중지">중지</option></select>
                 </div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>청구시작일</label><input type="date" id="m_start"></div></div>
-<div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>회원구분</label><input type="text" id="m_type" placeholder="예: AI스캐너"></div></div>
+<div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>회원구분</label><select id="m_type"></select></div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>약정일</label><input type="text" id="m_contract_day" placeholder="예: 5일, 10일"></div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>영업대표</label><input type="text" id="m_manager" placeholder="예: 오성현L"></div></div>
 </div>
@@ -601,7 +601,7 @@
                     <select id="edit_status"><option value="사용">사용</option><option value="중지">중지</option></select>
                 </div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>청구시작일</label><input type="text" id="edit_start" placeholder="YYYY-MM-DD"></div></div>
-<div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>회원구분</label><input type="text" id="edit_type"></div></div>
+<div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>회원구분</label><select id="edit_type"></select></div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>약정일</label><input type="text" id="edit_contract_day" placeholder="예: 5일, 10일"></div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>영업대표</label><input type="text" id="edit_manager"></div></div>
 </div>
@@ -8640,7 +8640,23 @@
             filterPaymentTable();
         }
 
+        /* 회원구분 선택지: 고객관리에 있는 CMS 회원구분 값들 (+ AI스캐너 / 미지정) */
+        function custTypeList() {
+            let t = Array.from(new Set(customerDataList.map(i => String(i.type || '').trim()).filter(Boolean)));
+            ['AI스캐너', '미지정'].forEach(x => { if (!t.includes(x)) t.push(x); });
+            return t;
+        }
+        function fillTypeSelects() {
+            let list = custTypeList();
+            ['m_type', 'edit_type'].forEach(id => {
+                let el = document.getElementById(id); if (!el) return;
+                let cur = el.value;
+                el.innerHTML = list.map(x => `<option value="${escHtml(x)}">${escHtml(x)}</option>`).join('');
+                el.value = list.includes(cur) ? cur : (id === 'm_type' ? 'AI스캐너' : list[0]);
+            });
+        }
         function updateSelectOptions() {
+            fillTypeSelects();
             let typeSelect = document.getElementById('filterTypeSelect');
             let currentType = typeSelect.value;
             let types = Array.from(new Set(customerDataList.map(i => i.type).filter(Boolean)));
@@ -9481,7 +9497,7 @@
             document.getElementById('edit_start').value = item.startDate || '';
             document.getElementById('edit_amount').value = item.amount || '';
             document.getElementById('edit_contract_day').value = item.contractDay || '';
-            document.getElementById('edit_type').value = item.type || '';
+            fillTypeSelects(); { let et = document.getElementById('edit_type'), tv = String(item.type || '').trim(); if (tv && ![...et.options].some(o => o.value === tv)) et.insertAdjacentHTML('beforeend', `<option value="${escHtml(tv)}">${escHtml(tv)}</option>`); et.value = tv || '미지정'; }
             document.getElementById('edit_commission').value = item.commission || '';
             let pbw = document.getElementById('edit_payback_wrap'), pbe = paybackMap[normalizeMemberNo(item.no)];
             if (pbw) { pbw.style.display = pbe ? 'grid' : 'none'; document.getElementById('edit_payback').value = pbe ? (pbe.amount || 0) : ''; }
