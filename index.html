@@ -505,7 +505,7 @@
             </div>
 <div class="mf-title">기본 정보</div>
 <div class="mf-grid">
-<div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>회원번호</label><input type="text" id="m_no" placeholder="예: 00000535"></div></div>
+<div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>회원번호 <span style="font-weight:400; color:#94a3b8;">(CMS 전이면 비워두세요 → 임시번호 자동)</span></label><input type="text" id="m_no" placeholder="예: 00000535"></div></div>
 <div class="mf-cell" style="grid-column: span 4;"><div class="form-group"><label>회원명 (가맹점명)</label><input type="text" id="m_name" placeholder="예: 무고레에프앤비"></div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group"><label>납부자 휴대전화</label><input type="text" id="m_phone" placeholder="000-0000-0000"></div></div>
 <div class="mf-cell" style="grid-column: span 2;"><div class="form-group">
@@ -3824,6 +3824,27 @@
         }
 
         // 고객 NO.(idx): 타임스탬프 같은 큰 값은 제외하고 연번 이어가기
+        function custNextTmpNo() {
+            let mx = 0;
+            customerDataList.forEach(c => { let m = /^TMP-(\d+)$/.exec(String(c.no || '')); if (m && Number(m[1]) > mx) mx = Number(m[1]); });
+            return 'TMP-' + String(mx + 1).padStart(4, '0');
+        }
+        function custIsTmp(no) { return /^TMP-\d+$/.test(String(no || '')); }
+        /* 임시번호 → 실제 회원번호 변경 (수금·청구·로그·정산 수동설정 키까지 함께 이동) */
+        function custRenameNo(oldNo, newNoRaw) {
+            let nn = normalizeMemberNo(newNoRaw), oo = String(oldNo);
+            if (!nn) return { ok: false, msg: '회원번호를 입력해 주세요.' };
+            if (nn === oo) return { ok: true, same: true };
+            if (customerDataList.some(c => normalizeMemberNo(c.no) === nn)) return { ok: false, msg: `이미 등록된 회원번호입니다: ${nn}` };
+            let mv = (o) => { if (o && Object.prototype.hasOwnProperty.call(o, oo)) { o[nn] = o[nn] ? Object.assign({}, o[oo], o[nn]) : o[oo]; delete o[oo]; } };
+            mv(paymentDataMap); mv(paybackMap); mv(custEditLogMap); mv(payEditLogMap);
+            billingDataList.forEach(b => { if (normalizeMemberNo(b.no) === oo || String(b.no) === oo) b.no = nn; });
+            vsNormalize();
+            let ok = vsSafeKey(oo), nk = vsSafeKey(nn);
+            ['manual', 'viscEdit', 'commManual'].forEach(st => { let o = vsSettle[st] || {}; Object.keys(o).forEach(ym => { if (o[ym] && typeof o[ym] === 'object' && Object.prototype.hasOwnProperty.call(o[ym], ok)) { o[ym][nk] = o[ym][ok]; delete o[ym][ok]; } }); });
+            customerDataList.forEach(c => { if (String(c.no) === oo) c.no = nn; });
+            return { ok: true, no: nn };
+        }
         function custNextIdx() {
             let mx = 0;
             customerDataList.forEach(c => { const v = Number(c.idx) || 0; if (v < 1e9 && v > mx) mx = v; });
@@ -5002,9 +5023,18 @@
         /* ===== Viscovery 고객 리스트 확인 (받은 엑셀 ↔ 시스템 정산 대조 + 확인본 자동 채움) ===== */
         let vsListState = null;
         const VS_LIST_J = {
-            ok: { t: '일치', c: '#059669', bg: '#ecfdf5' }, fill: { t: '채움·확인', c: '#b45309', bg: '#fffbeb' }, new: { t: '신규 청구', c: '#047857', bg: '#ecfdf5' },
-            free: { t: '무상(16일~)', c: '#475569', bg: '#f1f5f9' }, close: { t: '폐점 후보', c: '#dc2626', bg: '#fef2f2' }, diff: { t: '차이·확인', c: '#dc2626', bg: '#fef2f2' },
-            unk: { t: '미등록·확인', c: '#b45309', bg: '#fffbeb' }, extra: { t: '엑셀에 없음', c: '#dc2626', bg: '#fef2f2' }, keep: { t: '유지', c: '#94a3b8', bg: '#f8fafc' }
+            ok: { t: '일치', c: '#059669', bg: '#ecfdf5', d: '엑셀 금액·수량이 시스템 정산과 같음 (조치 없음)' },
+            new: { t: '신규 청구', c: '#047857', bg: '#ecfdf5', d: '설치일이 전달 1~15일 → 이번 달 청구 대상. 엑셀에 New invoice로 채움' },
+            fill: { t: '채움·확인', c: '#b45309', bg: '#fffbeb', d: '엑셀은 비어 있고 시스템엔 청구가 있음 → OK로 채움 (확인 필요)' },
+            free: { t: '무상(16일~)', c: '#475569', bg: '#f1f5f9', d: '설치일이 전달 16일 이후 → 무상, 이번 달 청구 없음' },
+            close: { t: '폐점 확인', c: '#dc2626', bg: '#fef2f2', d: '엑셀엔 청구가 있는데 CMS 계약상태가 사용이 아님(해지·중지) → 폐점 처리 후보' },
+            diff: { t: '금액·수량 차이', c: '#dc2626', bg: '#fef2f2', d: '엑셀과 시스템 모두 청구가 있는데 금액 또는 수량이 다름 (자동 변경 안 함)' },
+            xonly: { t: '확인 필요 · 엑셀에만 있음', c: '#dc2626', bg: '#fef2f2', d: '엑셀엔 청구가 있는데 시스템 정산(정산내역서)에는 없음 (미등록·청구 누락 등)' },
+            hold: { t: '확인 필요 · 보류', c: '#b45309', bg: '#fffbeb', d: '엑셀에 On Hold/Pending으로 표시된 매장' },
+            newc: { t: '신규·확인', c: '#b45309', bg: '#fffbeb', d: '엑셀에 New로 적혀 있는데 시스템엔 청구가 없고 무상 대상도 아님 → 신규 청구 대상인지 확인' },
+            unk: { t: '확인 필요 · 재확인 요청', c: '#b45309', bg: '#fffbeb', d: 'Viscovery가 ?로 재확인을 요청한 매장' },
+            extra: { t: '확인 필요 · 시스템에만 있음', c: '#dc2626', bg: '#fef2f2', d: '시스템 정산엔 있는데 엑셀에 없음(또는 숨김) / Viscovery명 불일치' },
+            keep: { t: '정산 대상 아님', c: '#94a3b8', bg: '#f8fafc', d: '엑셀·시스템 모두 청구 없음 (POC, 무료 라이선스, 폐점 완료 등) → 조치 없음' }
         };
         function vsOpenListCheck() {
             let ym = vsCurrentMonth; if (!ym) { alert('먼저 정산 월을 선택해 주세요.'); return; }
@@ -5072,18 +5102,24 @@
                 let sysTxt = sysRow ? `$${vsNum(sysRow.usd)} · ${sysRow.qty}대` + (sysRow.newInstall ? ' · 신규' : '') : (cust ? `정산 제외 (${cust.status || '-'})` : '고객관리에 없음');
                 let it = { r: r, name: name, inst: inst, exTxt: exTxt, sysTxt: sysTxt, v: 'keep', msg: '', fill: null, flag: false, on: false };
                 let excelBilled = amtN > 0 || st === 'OK';
-                if (sysRow) {
-                    if (amtN > 0 && amtN === sysRow.usd && (qty === '' || Number(qty) === sysRow.qty)) { it.v = 'ok'; }
+                let holdTxt = [st, note].join(' ');
+                let isHold = /on\s*hold|pending/i.test(holdTxt);
+                if (!(amtN > 0) && isHold) {
+                    it.v = 'hold'; it.flag = true;
+                    it.msg = (sysRow ? `시스템엔 청구 있음($${vsNum(sysRow.usd)}·${sysRow.qty}대)인데 ` : '') + `엑셀은 보류 상태${note ? ' (' + note.replace(/\s+/g, ' ').slice(0, 50) + ')' : ''}` + (cust ? ` · CMS 계약상태 '${cust.status || '-'}'` : ' · CMS에 없는 Viscovery명') + ' → 확인 필요';
+                } else if (sysRow) {
+                    if (amtN > 0 && amtN === sysRow.usd && (qty === '' || Number(qty) === sysRow.qty)) { it.v = 'ok'; it.msg = `엑셀 $${vsNum(amtN)}·${sysRow.qty}대 = 시스템 정산과 동일`; }
                     else if (amtN > 0) { it.v = 'diff'; it.flag = true; it.msg = `엑셀 $${vsNum(amtN)}·${qty === '' ? '-' : qty + '대'} ↔ 시스템 $${vsNum(sysRow.usd)}·${sysRow.qty}대 (자동 변경 안 함)`; }
                     else if (sysRow.newInstall) { it.v = 'new'; it.on = true; it.fill = { kind: 'new', amt: sysRow.usd, qty: sysRow.qty }; it.msg = `설치일 ${inst || '-'} (전달 1~15일) → 청구 · $${vsNum(sysRow.usd)} / ${sysRow.qty}대 · New invoice`; }
                     else { it.v = 'fill'; it.flag = true; it.on = true; it.fill = { kind: 'ok', amt: sysRow.usd, qty: sysRow.qty }; it.msg = `엑셀은 비어 있고 시스템엔 청구 있음 → $${vsNum(sysRow.usd)} / ${sysRow.qty}대 OK로 채움 (확인 필요)`; }
                 } else if (excelBilled) {
-                    if (!cust) { it.v = 'close'; it.flag = true; it.on = true; it.fill = { kind: 'close' }; it.msg = 'CMS(고객관리)에 등록되지 않은 Viscovery명 → 폐점 처리 후보 (확인 필요)'; }
-                    else if (cust.status !== '사용') { it.v = 'close'; it.flag = true; it.on = true; it.fill = { kind: 'close' }; it.msg = `CMS 계약상태 '${cust.status || '-'}' → 폐점 처리 후보 (확인 필요)`; }
-                    else { it.v = 'diff'; it.flag = true; it.msg = `CMS는 '사용'인데 ${vsMonthLabel(ym)} 청구가 없음 (청구 등록 확인)`; }
-                } else if (inst && inst > pm + '-15' && inst <= pm + '-31') { it.v = 'free'; it.msg = `설치일 ${inst} (전달 16일 이후) → 무상, 청구 없음`; }
+                    if (!cust) { it.v = 'xonly'; it.flag = true; it.msg = 'CMS(고객관리)에 등록되지 않은 Viscovery명 → 엑셀에만 있음, 확인 필요'; }
+                    else if (cust.status !== '사용') { it.v = 'close'; it.flag = true; it.on = true; it.fill = { kind: 'close' }; it.msg = `CMS 계약상태 '${cust.status || '-'}' → 폐점 확인 (엑셀에 폐점 처리로 채움)`; }
+                    else { it.v = 'xonly'; it.flag = true; it.msg = `엑셀엔 청구가 있는데 시스템 ${vsMonthLabel(ym)} 정산엔 없음 (CMS는 '사용') → 청구 등록 여부 확인`; }
+                } else if (inst && inst > pm + '-15') { it.v = 'free'; it.msg = `설치일 ${inst} (전달 16일 이후) → 무상, 청구 없음`; }
+                else if (/^new$/i.test(String(amt).trim())) { it.v = 'newc'; it.flag = true; it.msg = `엑셀에 New 표기 · 설치일 ${inst || '-'} (전달 1~15일 이전) → 신규 청구 대상인지 확인 (자동 채움 없음)`; }
                 else if (st === '?') { it.v = 'unk'; it.flag = true; it.msg = (cust ? 'Viscovery가 재확인을 요청한 매장' : 'CMS에 없는 Viscovery명') + ' (테스트 계정/미등록/보류 여부 확인)'; }
-                else if (/on\s*hold/i.test(st) && (!cust || cust.status !== '사용')) { it.v = 'unk'; it.flag = true; it.msg = (cust ? `CMS 계약상태 '${cust.status || '-'}'` : 'CMS에 없는 Viscovery명') + ' · Viscovery는 보류 상태 → 폐점 여부 확인'; }
+                else { it.v = 'keep'; it.msg = [st ? '엑셀 상태: ' + st : '엑셀 청구 없음', note ? note.replace(/\s+/g, ' ').slice(0, 40) : '', cust ? (cust.status !== '사용' ? `CMS ${cust.status || '-'}` : '') : 'CMS 미등록'].filter(Boolean).join(' · ') + ' → 시스템 청구도 없음, 조치 불필요'; }
                 items.push(it);
             }
             // 시스템 정산에는 있는데 엑셀에 없는 매장
@@ -5151,7 +5187,8 @@
         function vsListRender() {
             let st = vsListState; if (!st) return;
             let cnt = {}; st.items.forEach(i => { cnt[i.v] = (cnt[i.v] || 0) + 1; });
-            document.getElementById('vsListSummary').innerHTML = ['ok', 'new', 'fill', 'free', 'close', 'diff', 'unk', 'extra'].filter(k => cnt[k]).map(k => `<span style="font-size:12px; font-weight:700; color:${VS_LIST_J[k].c}; background:${VS_LIST_J[k].bg}; border:1px solid ${VS_LIST_J[k].c}33; border-radius:999px; padding:3px 10px;">${VS_LIST_J[k].t} ${cnt[k]}</span>`).join('') + `<span style="font-size:12px; color:#64748b; padding:3px 4px;">확인 필요 ${st.items.filter(i => i.flag).length}건 · 자동 반영 ${st.items.filter(i => i.on).length}건</span>`;
+            document.getElementById('vsListSummary').innerHTML = ['ok', 'new', 'fill', 'free', 'close', 'diff', 'xonly', 'hold', 'newc', 'unk', 'extra', 'keep'].filter(k => cnt[k]).map(k => `<span title="${escHtml(VS_LIST_J[k].d)}" style="font-size:12px; font-weight:700; color:${VS_LIST_J[k].c}; background:${VS_LIST_J[k].bg}; border:1px solid ${VS_LIST_J[k].c}33; border-radius:999px; padding:3px 10px;">${VS_LIST_J[k].t} ${cnt[k]}</span>`).join('') + `<span style="font-size:12px; color:#64748b; padding:3px 4px;">확인 필요 ${st.items.filter(i => i.flag).length}건 · 자동 반영 ${st.items.filter(i => i.on).length}건</span>` +
+                `<details style="width:100%; font-size:11.5px; color:#475569; margin-top:4px;"><summary style="cursor:pointer; color:#2563eb;">판정 설명 보기</summary><div style="line-height:1.7; margin-top:4px;">${Object.keys(VS_LIST_J).map(k => `<div><span style="font-weight:700; color:${VS_LIST_J[k].c};">${VS_LIST_J[k].t}</span> — ${escHtml(VS_LIST_J[k].d)}</div>`).join('')}</div></details>`;
             let only = document.getElementById('vsListOnlyAct').checked;
             let list = st.items.map((i, idx) => ({ i: i, idx: idx })).filter(o => !only || o.i.flag || o.i.fill || o.i.v === 'free');
             document.getElementById('vsListBody').innerHTML = list.length ? list.map(o => { let i = o.i, j = VS_LIST_J[i.v];
@@ -9435,6 +9472,9 @@
 
             document.getElementById('edit_idx').value = item.idx;
             document.getElementById('edit_no').value = item.no;
+            { let en = document.getElementById('edit_no'), tmp = custIsTmp(item.no);
+              en.readOnly = !tmp; en.style.background = tmp ? '#fffbeb' : '#f1f5f9'; en.dataset.orig = item.no;
+              en.placeholder = tmp ? 'CMS 회원번호가 나오면 여기에 입력' : ''; en.title = tmp ? '임시번호입니다. CMS 회원번호가 나오면 이 칸에 입력하고 저장하세요.' : ''; }
             document.getElementById('edit_name').value = item.name || '';
             document.getElementById('edit_phone').value = fmtPhone(item.phone || '');
             document.getElementById('edit_status').value = item.status || '사용';
@@ -10002,6 +10042,12 @@
             let item = customerDataList.find(x => x.idx === idx);
             if (!item) return;
 
+            { let en = document.getElementById('edit_no');
+              if (custIsTmp(item.no) && !en.readOnly && String(en.value).trim() && normalizeMemberNo(en.value) !== String(item.no)) {
+                  let oldNo = item.no, rr = custRenameNo(oldNo, en.value.trim());
+                  if (!rr.ok) { alert(rr.msg); return; }
+                  logEditRecord('CUST', rr.no, `임시번호 ${oldNo} → 회원번호 ${rr.no} 변경`);
+              } }
             let oldAmt = item.amount || 0;
             let newAmt = parseCleanInt(document.getElementById('edit_amount').value, 0);
 
@@ -10351,9 +10397,10 @@
         function saveManualCustomer() {
             let no = document.getElementById('m_no').value.trim();
             let name = document.getElementById('m_name').value.trim();
-            if (!no || !name) { alert("회원번호와 회원명은 필수입니다."); return; }
-
+            if (!name) { alert("회원명은 필수입니다."); return; }
+            if (!no) no = custNextTmpNo();   // CMS 회원번호 미발급 → 임시번호 (TMP-0001…) 자동 부여, 나중에 고객 상세에서 실제 번호로 변경
             let cleanNo = normalizeMemberNo(no);
+            if (customerDataList.some(c => normalizeMemberNo(c.no) === cleanNo)) { alert(`이미 등록된 회원번호입니다: ${cleanNo}`); return; }
             let startD = document.getElementById('m_start').value;
             let statusVal = document.getElementById('m_status').value;
             let qty = parseCleanInt(document.getElementById('m_qty').value, 1);
