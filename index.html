@@ -7941,7 +7941,7 @@
         function rxN(v) { let n = Number(String(v === undefined || v === null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
         function rxVat(n) { return Math.round(n * 1.1); }
         function rxWon(n) { return Math.round(n).toLocaleString('ko-KR'); }
-        function rxEmptyRow(prev) { return { agency: prev ? prev.agency : '', store: '', kind: prev ? prev.kind : '대리점정책', items: [{ item: (prev && prev.items && prev.items[0]) ? prev.items[0].item : '테이블오더', qty: '' }], sales: '', supply: '', fee: '', unit: '', billDate: prev ? prev.billDate : '' }; }
+        function rxEmptyRow(prev) { return { agency: prev ? prev.agency : '', store: '', kind: prev ? prev.kind : '대리점정책', b2c: false, items: [{ item: (prev && prev.items && prev.items[0]) ? prev.items[0].item : '테이블오더', qty: '' }], sales: '', supply: '', fee: '', unit: '', billDate: prev ? prev.billDate : '' }; }
         function rxNormRow(r) {   /* 예전 저장분(품목 1개, 대당 자동) → 새 구조 */
             if (!r.items) r.items = [{ item: r.item || '', qty: r.qty === undefined ? '' : r.qty }];
             r.items.forEach(it => { if (it.item === 'UP오더') it.item = '테이블오더'; });
@@ -7966,6 +7966,8 @@
             let order = [], sum = {};
             rows.forEach(r => { let a = r.agency || ''; if (!sum[a]) { sum[a] = { ex: 0, vat: 0 }; order.push(a); } sum[a].ex += rxN(r.fee); sum[a].vat += rxVat(rxN(r.fee)); });
             order.forEach(a => L.push(`- ${a}: ${rxWon(sum[a].ex)}원(VAT별도) / ${rxWon(sum[a].vat)}원(VAT포함)`));
+            let uq = rows.filter(r => r.b2c).reduce((a, r) => a + (r.items || []).reduce((x, it) => x + rxN(it.qty), 0), 0);
+            if (uq > 0) L.push('', '※ 아임유샵 U캐시: ' + rxWon(uq * 10000) + '원 (B2C파트너 대리점 렌탈 1대당 10,000원 × ' + uq + '대)', '   - 아임유Shop 적립금으로 별도 지급, 현금 지급이 아니므로 지급금액에는 미포함함');
             L.push('', '', '- 별첨자료 -', '', `- 견적서 ${rows.length}건`, `- 지급상세내역 ${rows.length}건`, `- 세금계산서 ${rows.length}건`, '', '', '상기내역 확인 후 결재 요청 드립니다.', '', '감사합니다.');
             let table = rows.map(r => [d.payDate || '', r.billDate || '', RX_FIXED.method, `${rental} 영업수수료 대리점 지급건`, rxVat(rxN(r.fee)), RX_FIXED.proof, RX_FIXED.account, r.agency || '', RX_FIXED.center]);
             return { title: title, body: L.join('\n'), table: table, totalEx: rows.reduce((a, r) => a + rxN(r.fee), 0), totalVat: rows.reduce((a, r) => a + rxVat(rxN(r.fee)), 0), agencies: order.length, stores: rows.length };
@@ -7977,7 +7979,7 @@
                 <td class="text-center" style="color:#94a3b8;">${i + 1}</td>
                 <td>${inp('agency', '', '', 'list="rxAgencyList"')}</td>
                 <td>${inp('store')}</td>
-                <td>${inp('kind')}</td>
+                <td>${inp('kind')}<label style="display:flex; align-items:center; gap:4px; margin-top:4px; font-size:11px; color:#475569; white-space:nowrap; cursor:pointer;"><input type="checkbox" ${r.b2c ? 'checked' : ''} onchange="rxSet(${i},'b2c',this.checked)">B2C파트너 (U캐시)</label></td>
                 <td>${(r.items || []).map((it, k) => `<div style="display:flex; gap:3px; margin-bottom:3px;"><input type="text" list="rxItemList" value="${escHtml(it.item)}" placeholder="품목" oninput="rxItem(${i},${k},'item',this.value)" style="flex:1; min-width:0; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;"><input type="text" value="${escHtml(it.qty)}" placeholder="수량" oninput="rxItem(${i},${k},'qty',this.value)" style="width:50px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;">${r.items.length > 1 ? `<span style="cursor:pointer; color:#ef4444; line-height:26px;" onclick="rxDelItem(${i},${k})">✕</span>` : ''}</div>`).join('')}<span style="cursor:pointer; color:#2563eb; font-size:11px;" onclick="rxAddItem(${i})">+ 품목 추가</span></td>
                 <td>${mon('sales')}</td>
                 <td>${mon('supply')}</td>
