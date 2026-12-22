@@ -2468,6 +2468,16 @@
                     <option value="보기전용">보기전용 (조회만 가능)</option>
                 </select>
             </div>
+            <div class="form-group">
+                <label>보이는 카테고리 <span style="font-weight:400; color:#94a3b8; font-size:11px;">(체크 해제하면 해당 계정의 왼쪽 메뉴에서 숨겨집니다 · 관리자는 항상 전체 표시)</span></label>
+                <div id="u_cats" style="display:flex; flex-wrap:wrap; gap:6px 14px; padding:8px 10px; border:1px solid #e2e8f0; border-radius:6px;">
+                    <label style="display:flex; align-items:center; gap:4px; font-weight:400; margin:0;"><input type="checkbox" class="u-cat" value="대시보드" checked>대시보드</label>
+                    <label style="display:flex; align-items:center; gap:4px; font-weight:400; margin:0;"><input type="checkbox" class="u-cat" value="CMS" checked>CMS</label>
+                    <label style="display:flex; align-items:center; gap:4px; font-weight:400; margin:0;"><input type="checkbox" class="u-cat" value="AI스캐너" checked>AI스캐너</label>
+                    <label style="display:flex; align-items:center; gap:4px; font-weight:400; margin:0;"><input type="checkbox" class="u-cat" value="페이백" checked>페이백</label>
+                    <label style="display:flex; align-items:center; gap:4px; font-weight:400; margin:0;"><input type="checkbox" class="u-cat" value="지출결의서" checked>지출결의서</label>
+                </div>
+            </div>
             <div class="form-group"><label>핸드폰 번호</label><input type="text" id="u_phone" placeholder="000-0000-0000" maxlength="13" inputmode="numeric" oninput="this.value = fmtPhone(this.value)"></div>
             <div class="form-group"><label>이메일 주소</label><input type="text" id="u_email" placeholder="user@example.com"></div>
             <div style="display:flex; justify-content: flex-end; gap: 8px; margin-top: 16px;">
@@ -3546,7 +3556,7 @@
                 }
                 currentUser = { id, name: id, role: '보기전용' };
             } else {
-                currentUser = { id: acc.id, name: acc.name, role: acc.role };
+                currentUser = { id: acc.id, name: acc.name, role: acc.role, hideCats: acc.hideCats || [] };
             }
             updateAuthUI();
         }
@@ -3977,6 +3987,7 @@
                     }
                 }
             }
+            try { applyCategoryVisibility(); } catch (e) { console.warn(e); }
         }
 
         function processFindAndResetPw() {
@@ -9782,7 +9793,7 @@
                     <td class="text-center">${idx + 1}</td>
                     <td><strong>${u.id}</strong></td>
                     <td style="color:#94a3b8;">Firebase 인증</td>
-                    <td>${u.role}</td>
+                    <td>${u.role}${(u.hideCats && u.hideCats.length && u.role !== '관리자') ? `<div style="font-size:10.5px; color:#dc2626; margin-top:2px;">숨김: ${u.hideCats.join(', ')}</div>` : ''}</td>
                     <td>${u.name}</td>
                     <td>${u.phone ? fmtPhone(u.phone) : '-'}</td>
                     <td>${u.email || '-'}</td>
@@ -9825,6 +9836,7 @@
             document.getElementById('u_role').value = target.role || '보기전용';
             document.getElementById('u_phone').value = fmtPhone(target.phone || '');
             document.getElementById('u_email').value = target.email || '';
+            userCatsSet(target.hideCats);
 
             openModal('userAdminModal');
         }
@@ -10555,7 +10567,30 @@
             });
         }
 
+        const USER_CATS = ['대시보드', 'CMS', 'AI스캐너', '페이백', '지출결의서'];
+        function userCatsSet(hide) { document.querySelectorAll('#u_cats .u-cat').forEach(c => { c.checked = !(hide || []).includes(c.value); }); }
+        function userCatsGetHidden() { return Array.from(document.querySelectorAll('#u_cats .u-cat')).filter(c => !c.checked).map(c => c.value); }
+        function applyCategoryVisibility() {
+            let hide = (currentUser && currentUser.role !== '관리자' && Array.isArray(currentUser.hideCats)) ? currentUser.hideCats : [];
+            let side = document.querySelector('.sidebar-menu'); if (!side) return;
+            let nav = side.querySelector('.nav-item');
+            if (nav) nav.style.display = hide.includes('대시보드') ? 'none' : '';
+            side.querySelectorAll('.parent-menu:not(.admin-only-menu)').forEach(pm => {
+                let nm = (pm.querySelector('span') || {}).innerText || '', sub = pm.nextElementSibling, off = hide.includes(nm.trim());
+                pm.style.display = off ? 'none' : '';
+                if (sub && sub.classList.contains('submenu')) sub.style.display = off ? 'none' : '';
+            });
+            /* 현재 화면이 숨김 카테고리면 보이는 첫 메뉴로 이동 */
+            if (hide.length) {
+                let act = side.querySelector('.nav-item.active, .sub-item.active');
+                if (!act || act.offsetParent === null) {
+                    let first = Array.from(side.querySelectorAll('.nav-item, .sub-item')).find(e => e.offsetParent !== null && !e.closest('.admin-only-menu'));
+                    if (first) first.click();
+                }
+            }
+        }
         function openAddUserModal() {
+            userCatsSet([]);
             document.getElementById('userModalTitle').innerText = '신규 사용자 계정 생성';
             document.getElementById('u_edit_mode').value = 'ADD';
             document.getElementById('u_id').value = '';
@@ -10598,11 +10633,11 @@
                 let target = userAccountsList.find(u => u.id === id);
                 if (!target) return;
                 const finish = (msg) => {
-                    target.name = name; target.role = role; target.phone = phone; target.email = email;
+                    target.name = name; target.role = role; target.phone = phone; target.email = email; target.hideCats = userCatsGetHidden();
                     delete target.pw;
                     syncToFirebase();
                     renderAdminUsersTable();
-                    if (currentUser && currentUser.id === target.id) { currentUser.name = name; currentUser.role = role; updateAuthUI(); }
+                    if (currentUser && currentUser.id === target.id) { currentUser.name = name; currentUser.role = role; currentUser.hideCats = target.hideCats; updateAuthUI(); }
                     closeModal('userAdminModal');
                     alert(msg || `[${name}] 계정 정보가 성공적으로 수정되었습니다.`);
                 };
@@ -10627,7 +10662,7 @@
             if (pw.length < 6) { alert("비밀번호는 6자 이상이어야 합니다."); return; }
             const sec = getSecAuth();
             const register = (msg) => {
-                userAccountsList.push({ id, name, role, phone, email, isBlocked: false });
+                userAccountsList.push({ id, name, role, phone, email, isBlocked: false, hideCats: userCatsGetHidden() });
                 syncToFirebase();
                 renderAdminUsersTable();
                 closeModal('userAdminModal');
