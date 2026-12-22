@@ -537,18 +537,18 @@
 <div style="grid-column: span 2;"></div>
 
 </div>
-<div class="mf-title">대리점 정보</div>
+<div class="mf-title">거래처 정보</div>
 <div class="mf-grid">
 <div class="mf-cell" style="grid-column: span 3;"><div class="form-group">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <label style="margin:0;">대리점명 (사업자번호 연동)</label>
+                        <label style="margin:0;">거래처명 (사업자번호 연동)</label>
                         <select id="m_agency_quick_select" style="font-size:11px; padding:1px 4px; max-width:140px;" onchange="applyQuickAgencySelect('m_agency_quick_select', 'm_agency_name', 'm_biz_no', 'm_tax_name', 'm_tax_phone', 'm_tax_email', 'm_agency_biz_no')">
                             <option value="">대리점 선택(자동입력)</option>
                         </select>
                     </div>
                     <input type="text" autocomplete="off" oninput="agencySuggestShow('m')" onfocus="agencySuggestShow('m')" onblur="setTimeout(function(){agencySuggestHide('m')},180)" id="m_agency_name" placeholder="예: 포스뱅크"><div id="m_agency_suggest" class="agency-suggest" style="display:none;"></div>
                 </div></div>
-<div class="mf-cell" style="grid-column: span 3;"><div class="form-group"><label>대리점 사업자번호</label><input type="text" id="m_agency_biz_no" placeholder="예: 123-45-67890"></div></div>
+<div class="mf-cell" style="grid-column: span 3;"><div class="form-group"><label>거래처 사업자번호</label><input type="text" id="m_agency_biz_no" placeholder="예: 123-45-67890"></div></div>
 </div>
 <div class="mf-title">AI스캐너 / Viscovery 정보</div>
 <div class="mf-grid">
@@ -634,18 +634,18 @@
                 <div style="font-size:11.5px; color:#475569; align-self:center; line-height:1.6;">페이백 대상 매장입니다. 매월 100% 입금 시 지급되는 금액이며, '수수료 요율 관리'의 페이백 요율로 자동계산할 수 있습니다.</div>
             </div>
 </div>
-<div class="mf-title">대리점 정보</div>
+<div class="mf-title">거래처 정보</div>
 <div class="mf-grid">
 <div class="mf-cell" style="grid-column: span 3;"><div class="form-group">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                        <label style="margin:0;">대리점명 (사업자번호 연동)</label>
+                        <label style="margin:0;">거래처명 (사업자번호 연동)</label>
                         <select id="edit_agency_quick_select" style="font-size:11px; padding:1px 4px; max-width:140px;" onchange="applyQuickAgencySelect('edit_agency_quick_select', 'edit_agency_name', 'edit_biz_no', 'edit_tax_name', 'edit_tax_phone', 'edit_tax_email', 'edit_agency_biz_no')">
                             <option value="">대리점 선택(자동입력)</option>
                         </select>
                     </div>
                     <input type="text" autocomplete="off" oninput="agencySuggestShow('edit')" onfocus="agencySuggestShow('edit')" onblur="setTimeout(function(){agencySuggestHide('edit')},180)" id="edit_agency_name"><div id="edit_agency_suggest" class="agency-suggest" style="display:none;"></div>
                 </div></div>
-<div class="mf-cell" style="grid-column: span 3;"><div class="form-group"><label>대리점 사업자번호</label><input type="text" id="edit_agency_biz_no"></div></div>
+<div class="mf-cell" style="grid-column: span 3;"><div class="form-group"><label>거래처 사업자번호</label><input type="text" id="edit_agency_biz_no"></div></div>
 </div>
 <div class="mf-title">AI스캐너 / Viscovery 정보</div>
 <div class="mf-grid">
@@ -700,7 +700,7 @@
             <input type="hidden" id="asm_agency_key" />
             <div class="modal-user-card" style="margin-bottom:14px; background:#f0fdf4; border-color:#bbf7d0;">
                 <div class="modal-user-info" style="color:#166534;">
-                    <div><span>대리점명:</span> <strong id="asm_agency_name" style="color:#0f172a;">-</strong></div>
+                    <div><span>거래처명:</span> <strong id="asm_agency_name" style="color:#0f172a;">-</strong></div>
                     <div><span>사업자번호:</span> <strong id="asm_agency_biz">-</strong></div>
                     <div><span>현재 연결 매장:</span> <strong id="asm_agency_count" style="color:#16a34a;">0곳</strong></div>
                 </div>
@@ -717,7 +717,7 @@
                     </div>
                     <button class="btn btn-primary" onclick="addStoreToAgencyManually()" style="white-space:nowrap; padding:7px 16px;">매장 연결 등록</button>
                 </div>
-                <div style="font-size:11px; color:#64748b; margin-top:4px;">* 고객등록 시 자동 연결되었거나, 다른 대리점으로 등록된 매장을 이 대리점 관리 매장으로 즉시 귀속시킵니다.</div>
+                <div style="font-size:11px; color:#64748b; margin-top:4px;">* 고객등록 시 자동 연결되었거나, 다른 대리점으로 등록된 매장을 이 거래처 관리 매장으로 즉시 귀속시킵니다.</div>
             </div>
 
             <div style="font-size:13px; font-weight:700; color:#0f172a; margin-bottom:6px;">현재 연결된 가맹점 매장 목록</div>
@@ -757,7 +757,7 @@
             </div>
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                 <div class="form-group">
-                    <label>대리점명</label>
+                    <label>거래처명</label>
                     <input type="text" id="ac_agency_name" placeholder="예: 포스뱅크">
                 </div>
                 <div class="form-group">
@@ -1014,8 +1014,8 @@
                     청구관리
                 </div>
                 <!-- [요청 반영] 청구관리 밑에 대리점 연락처 관리 신설 -->
-                <div class="sub-item" onclick="switchCategory('agencyContact', this, 'CMS > 대리점 관리')">
-                    대리점 관리
+                <div class="sub-item" onclick="switchCategory('agencyContact', this, 'CMS > 거래처 관리')">
+                    거래처 관리
                 </div>
             </div>
 
@@ -1197,7 +1197,7 @@
                                 <tr>
                                     <th class="text-center" style="width:40px;"><input type="checkbox" id="selectAllCustomer" onclick="toggleSelectAllCustomer(this)" /></th>
                                     <th class="text-center sortable" onclick="sortTable('idx', 'customer')">NO. <span class="sort-indicator" id="csort_idx"></span></th>
-                                    <th class="sortable" onclick="sortTable('agencyName', 'customer')">대리점명 <span class="sort-indicator" id="csort_agencyName"></span></th>
+                                    <th class="sortable" onclick="sortTable('agencyName', 'customer')">거래처명 <span class="sort-indicator" id="csort_agencyName"></span></th>
                                     <th class="sortable" onclick="sortTable('agencyBizNo', 'customer')">대리점 사업자번호 <span class="sort-indicator" id="csort_agencyBizNo"></span></th>
                                     <th class="sortable" onclick="sortTable('no', 'customer')">회원번호 <span class="sort-indicator" id="csort_no"></span></th>
                                     <th class="sortable" onclick="sortTable('name', 'customer')">회원명 <span class="sort-indicator" id="csort_name"></span></th>
@@ -1238,7 +1238,7 @@
 
                     <div class="filter-dropdown-row">
                         <div class="filter-group">
-                            <label>대리점명:</label>
+                            <label>거래처명:</label>
                             <select id="aiFilterAgencySelect" class="filter-select" onchange="filterAiScannerCustomerTable()">
                                 <option value="ALL">전체 대리점</option>
                             </select>
@@ -1297,7 +1297,7 @@
                                     <th class="text-center" style="width:40px;"><input type="checkbox" id="selectAllAiCustomer" onclick="toggleSelectAllAiCustomer(this)" /></th>
                                     <th class="text-center sortable" onclick="sortTable('idx', 'aiScannerCustomer')">NO. <span class="sort-indicator" id="aisort_idx"></span></th>
                                     <th class="sortable" onclick="sortTable('excelName', 'aiScannerCustomer')">엑셀명 <span class="sort-indicator" id="aisort_excelName"></span></th>
-                                    <th class="sortable" onclick="sortTable('agencyName', 'aiScannerCustomer')">대리점명 <span class="sort-indicator" id="aisort_agencyName"></span></th>
+                                    <th class="sortable" onclick="sortTable('agencyName', 'aiScannerCustomer')">거래처명 <span class="sort-indicator" id="aisort_agencyName"></span></th>
                                     <th class="sortable" onclick="sortTable('viscoveryName', 'aiScannerCustomer')">Viscovery명 <span class="sort-indicator" id="aisort_viscoveryName"></span></th>
                                     <th class="sortable" onclick="sortTable('no', 'aiScannerCustomer')">회원번호 <span class="sort-indicator" id="aisort_no"></span></th>
                                     <th class="sortable" onclick="sortTable('name', 'aiScannerCustomer')">회원명 <span class="sort-indicator" id="aisort_name"></span></th>
@@ -1546,7 +1546,7 @@
             <div id="view-agencyContact" class="view-section">
                 <div class="content-card">
                     <h3>
-                        <span>대리점 종합 관리 (사업자번호 / 주소지 / 세금계산서 / 연결매장 관리)</span>
+                        <span>거래처 종합 관리 (사업자번호 / 주소지 / 세금계산서 / 연결매장 관리)</span>
                         <div class="card-actions">
                             <div class="menu-wrap">
                                 <button class="btn btn-outline" style="font-size: 12px; padding: 6px 12px;" onclick="colvisOpen('agency', this, event)">⚙ 열 선택 ▾</button>
@@ -1591,7 +1591,7 @@
                                     <th class="text-center" style="width:40px;"><input type="checkbox" id="selectAllAgency" onclick="toggleSelectAllAgency(this)" /></th>
                                     <th class="text-center" style="width:45px;">NO.</th>
                                     <th class="sortable" onclick="sortAgency('bizNo')">사업자번호 <span class="sort-indicator" id="agsort_bizNo"></span></th>
-                                    <th class="sortable" onclick="sortAgency('agencyName')">대리점명 <span class="sort-indicator" id="agsort_agencyName"></span></th>
+                                    <th class="sortable" onclick="sortAgency('agencyName')">거래처명 <span class="sort-indicator" id="agsort_agencyName"></span></th>
                                     <th class="sortable" onclick="sortAgency('region')">지역 <span class="sort-indicator" id="agsort_region"></span></th>
                                     <th class="sortable" onclick="sortAgency('address')">주소지 <span class="sort-indicator" id="agsort_address"></span></th>
                                     <th class="text-center sortable" onclick="sortAgency('storeCount')">연결 매장수 <span class="sort-indicator" id="agsort_storeCount"></span></th>
@@ -2173,7 +2173,7 @@
                         <div class="status-tab" data-pbtab="중지" onclick="pbSelectTab('중지', this)"><span>중지</span><span class="status-tab-badge" id="pb_tab_stop">0명</span></div>
                     </div>
                     <div class="filter-dropdown-row">
-                        <div class="filter-group"><label>대리점명:</label><select id="pbFAgency" class="filter-select" onchange="pbCustFilter.agency=this.value; renderPaybackCustomer();"><option value="ALL">전체 대리점</option></select></div>
+                        <div class="filter-group"><label>거래처명:</label><select id="pbFAgency" class="filter-select" onchange="pbCustFilter.agency=this.value; renderPaybackCustomer();"><option value="ALL">전체 대리점</option></select></div>
                         <div class="filter-group"><label>납품처명:</label><select id="pbFSupplier" class="filter-select" onchange="pbCustFilter.supplier=this.value; renderPaybackCustomer();"><option value="ALL">전체 납품처명</option></select></div>
                         <div class="filter-group"><label>영업대표:</label><select id="pbFManager" class="filter-select" onchange="pbCustFilter.manager=this.value; renderPaybackCustomer();"><option value="ALL">전체 영업대표</option></select></div>
                         <div></div>
@@ -2198,7 +2198,7 @@
                             <thead><tr>
                                 <th class="text-center" style="width:40px;"><input type="checkbox" id="selectAllPb" onclick="document.querySelectorAll('#pbCustBody .pb-check').forEach(c => c.checked = this.checked)" /></th>
                                 <th class="text-center sortable" onclick="pbCustSort('idx')">NO. <span class="sort-indicator" id="pbcs_idx"></span></th>
-                                <th class="sortable" onclick="pbCustSort('agencyName')">대리점명 <span class="sort-indicator" id="pbcs_agencyName"></span></th>
+                                <th class="sortable" onclick="pbCustSort('agencyName')">거래처명 <span class="sort-indicator" id="pbcs_agencyName"></span></th>
                                 <th class="sortable" onclick="pbCustSort('no')">회원번호 <span class="sort-indicator" id="pbcs_no"></span></th>
                                 <th class="sortable" onclick="pbCustSort('name')">회원명 <span class="sort-indicator" id="pbcs_name"></span></th>
                                 <th class="sortable" onclick="pbCustSort('phone')">납부자 휴대전화 <span class="sort-indicator" id="pbcs_phone"></span></th>
@@ -2635,7 +2635,7 @@
         }
 
         let currentBulkHistoryType = 'customer';
-        const BULK_TYPE_LABEL = { customer: '고객관리', aiCustomer: 'AI스캐너 고객관리', agency: '대리점 관리' };
+        const BULK_TYPE_LABEL = { customer: '고객관리', aiCustomer: 'AI스캐너 고객관리', agency: '거래처 관리' };
 
         function openBulkHistoryModal(type) {
             currentBulkHistoryType = type;
@@ -2796,7 +2796,7 @@
 
         function downloadCustomerTemplate() {
             const templateHeader = [
-                ['회원번호', '회원명', '납부자 휴대전화', '계약상태', '상품금액', '약정일', '청구시작일', '회원구분', '영업수수료', '엑셀명', '대리점명', '대리점 사업자번호', '납품처명', '사업자번호', '지역', '주소', '영업대표', '세금계산서담당자', '계산서전화번호', '계산서이메일'],
+                ['회원번호', '회원명', '납부자 휴대전화', '계약상태', '상품금액', '약정일', '청구시작일', '회원구분', '영업수수료', '엑셀명', '거래처명', '거래처 사업자번호', '납품처명', '사업자번호', '지역', '주소', '영업대표', '세금계산서담당자', '계산서전화번호', '계산서이메일'],
                 ['6568803322-00', '주식회사 곤트란쉐리에상계본점_AI스캐너', '010-2496-7015', '사용', 165000, '5일', '2026-10-01', 'AI스캐너', 44000, '곤트란쉐리에', '포스뱅크', '123-45-67890', '메트로넷', '656-88-03322', '경기', '경기도 성남시 분당구 판교로 1', '김원식', '홍길동', '010-1234-5678', 'tax@posbank.com']
             ];
             const ws = XLSX.utils.aoa_to_sheet(templateHeader);
@@ -2807,7 +2807,7 @@
 
         function downloadAiCustomerTemplate() {
             const templateHeader = [
-                ['회원번호', '엑셀명', '대리점명', 'Viscovery명', '설치일', '수량', 'Viscovery수수료', '영업수수료', '비고'],
+                ['회원번호', '엑셀명', '거래처명', 'Viscovery명', '설치일', '수량', 'Viscovery수수료', '영업수수료', '비고'],
                 ['6568803322-00', '곤트란쉐리에', '포스뱅크', '곤트란쉐리에상계', '2026-10-05', 1, 45, 44000, 'CMS 고객관리 회원번호 자동 매칭 연동']
             ];
             const ws = XLSX.utils.aoa_to_sheet(templateHeader);
@@ -2846,7 +2846,7 @@
 
         function downloadAgencyTemplate() {
             const templateHeader = [
-                ['사업자번호', '대리점명', '주소지', '세금계산서담당자', '담당자전화번호', '계산서이메일', '비고'],
+                ['사업자번호', '거래처명', '주소지', '세금계산서담당자', '담당자전화번호', '계산서이메일', '비고'],
                 ['123-45-67890', '포스뱅크 (강남본점)', '서울특별시 강남구 테헤란로 152 강남파이낸스센터 10층', '홍길동 팀장', '010-1234-5678', 'tax@posbank.com', '본점 관리 대리점'],
                 ['987-65-43210', '포스뱅크 (수원지점)', '경기도 수원시 팔달구 효원로 200', '이수원 대리', '010-9876-5432', 'suwon@posbank.com', '동일명칭 다른 사업자번호 대리점']
             ];
@@ -2861,7 +2861,7 @@
             let R = { addCount: 0, updateCount: 0, swapped: 0, skipped: [] };
             json.forEach((row, i) => {
                 let bizNo = String(row['사업자번호'] || row['사업자등록번호'] || row['사업자 번호'] || '').trim();
-                let agencyName = String(row['대리점/가맹점명'] || row['대리점명'] || row['가맹점명'] || row['업체명'] || '').trim();
+                let agencyName = String(row['대리점/가맹점명'] || row['거래처명'] || row['대리점명'] || row['가맹점명'] || row['업체명'] || '').trim();
                 let address = String(row['주소지'] || row['주소'] || row['소재지'] || '').trim();
                 let taxName = String(row['세금계산서담당자'] || row['담당자명'] || row['세금계산서 담당자명'] || '').trim();
                 let taxPhone = fmtPhone(String(row['담당자전화번호'] || row['전화번호'] || row['연락처'] || '').trim());
@@ -2918,7 +2918,7 @@
 
                     commitBulkLog(bulkLog);
                     let msg = `[대리점 대량업로드 완료]\n신규 등록: ${addCount}건 / 기존 정보 갱신: ${updateCount}건`;
-                    if (R.swapped) msg += `\n\n※ ${R.swapped}건은 '사업자번호'와 '대리점명' 칸이 서로 바뀌어 있어 자동으로 바로잡아 등록했습니다.\n   (엑셀의 열 제목과 내용 순서를 맞춰 두시면 좋습니다)`;
+                    if (R.swapped) msg += `\n\n※ ${R.swapped}건은 '사업자번호'와 '거래처명' 칸이 서로 바뀌어 있어 자동으로 바로잡아 등록했습니다.\n   (엑셀의 열 제목과 내용 순서를 맞춰 두시면 좋습니다)`;
                     if (R.skipped.length) msg += `\n\n※ 건너뛴 행 ${R.skipped.length}건 (사업자번호를 확인할 수 없음)\n` + R.skipped.slice(0, 8).map(x => `   · ${x.row}행: ${x.why}`).join('\n') + (R.skipped.length > 8 ? `\n   · 외 ${R.skipped.length - 8}건` : '');
                     alert(msg);
                 } catch (err) {
@@ -3194,8 +3194,8 @@
                         if (!memberNo) return;
 
                         let excelName = String(row['엑셀명'] || '').trim();
-                        let agencyName = String(row['대리점명'] || row['대리점'] || '').trim();
-                        let agencyBizNo = String(row['대리점 사업자번호'] || row['대리점사업자번호'] || '').trim();
+                        let agencyName = String(row['거래처명'] || row['대리점명'] || row['대리점'] || '').trim();
+                        let agencyBizNo = String(row['거래처 사업자번호'] || row['대리점 사업자번호'] || row['대리점사업자번호'] || '').trim();
                         let viscoveryName = String(row['Viscovery명'] || row['비즈커버리명'] || '').trim();
                         let installDate = xlSerialToYMD(row['설치일']) || (/^\d{4}-\d{2}-\d{2}$/.test(String(row['설치일'] || '').trim()) ? String(row['설치일']).trim() : '');
                         let qty = parseCleanInt(row['수량'], 1);
@@ -3304,8 +3304,8 @@
 
                         let commission = parseCleanInt(row['영업수수료'], 0);
                         let excelName = String(row['엑셀명'] || '').trim();
-                        let agencyName = String(row['대리점명'] || row['대리점'] || '').trim();
-                        let agencyBizNo = String(row['대리점 사업자번호'] || row['대리점사업자번호'] || row['대리점 사업자등록번호'] || '').trim();
+                        let agencyName = String(row['거래처명'] || row['대리점명'] || row['대리점'] || '').trim();
+                        let agencyBizNo = String(row['거래처 사업자번호'] || row['대리점 사업자번호'] || row['대리점사업자번호'] || row['대리점 사업자등록번호'] || '').trim();
 
                         let supplier = String(row['납품처명'] || row['납품처'] || '-').trim();
                         let bizNo = String(row['사업자번호'] || row['사업자 번호'] || row['가맹점'] || '-').trim();
@@ -7006,7 +7006,7 @@
         function csInvDownload() {
             if (!csInvRows.length) { alert('다운로드할 대상이 없습니다.'); return; }
             let rows = csInvRows.map(r => ({
-                '대리점명': r.agency, '가맹점명': r.stores, '휴대폰번호': fmtPhone(r.phone) || '번호없음', '이메일': r.email || '',
+                '거래처명': r.agency, '가맹점명': r.stores, '휴대폰번호': fmtPhone(r.phone) || '번호없음', '이메일': r.email || '',
                 '정산금액(VAT포함)': r.amt, '공급가액': Math.round(r.amt / 1.1), '세액': r.amt - Math.round(r.amt / 1.1),
                 '요청 안내문자 (복사용)': r.msg
             }));
@@ -7434,7 +7434,7 @@
             let sel = Array.from(document.querySelectorAll('#pbCustBody .pb-check:checked')).map(c => normalizeMemberNo(c.value));
             let rows = pbCustRows(); if (sel.length) rows = rows.filter(r => sel.includes(normalizeMemberNo(r.c.no)));
             if (!rows.length) { alert('다운로드할 페이백 매장이 없습니다.'); return; }
-            let data = rows.map(r => ({ 'NO.': r.c.idx, '대리점명': r.agencyName, '회원번호': r.c.no, '회원명': r.name, '납부자 휴대전화': fmtPhone(r.phone), '계약상태': r.status, '청구시작일': r.c.startDate || '', '상품금액': r.amount, '페이백금액': r.pbAmount, '약정일': r.contractDay, '회원구분': r.type, '납품처명': r.supplier, '사업자번호': r.bizNo, '지역': r.region, '영업대표': r.manager }));
+            let data = rows.map(r => ({ 'NO.': r.c.idx, '거래처명': r.agencyName, '회원번호': r.c.no, '회원명': r.name, '납부자 휴대전화': fmtPhone(r.phone), '계약상태': r.status, '청구시작일': r.c.startDate || '', '상품금액': r.amount, '페이백금액': r.pbAmount, '약정일': r.contractDay, '회원구분': r.type, '납품처명': r.supplier, '사업자번호': r.bizNo, '지역': r.region, '영업대표': r.manager }));
             let ws = XLSX.utils.json_to_sheet(data), wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, '페이백 고객관리');
             XLSX.writeFile(wb, '페이백_고객관리.xlsx');
@@ -7741,7 +7741,7 @@
             let agLink = (agKey && taxContactMap[agKey]) ? ` <a href="#" onclick="drawerOpen('agency:${agKey}'); return false;" style="font-size:11px; color:#2563eb;">대리점 보기 ›</a>` : '';
             let sec = [];
             sec.push(`<div class="dr-sec"><h4>계약 정보</h4>${drGrid([['청구시작일', c.startDate], ['상품금액', c.amount > 0 ? c.amount.toLocaleString() + ' 원' : '-'], ['약정일', c.contractDay], ['납부자 휴대전화', fmtPhone(c.phone)], ['지역', custRegion(c)], ['영업대표', c.manager], ['주소', c.address]])}</div>`);
-            sec.push(`<div class="dr-sec"><h4>대리점</h4>${drGrid([['대리점명', (agName || '-') + agLink, true], ['대리점 사업자번호', agBiz], ['납품처명', c.supplier], ['사업자번호', c.bizNo || c.store]])}</div>`);
+            sec.push(`<div class="dr-sec"><h4>대리점</h4>${drGrid([['거래처명', (agName || '-') + agLink, true], ['대리점 사업자번호', agBiz], ['납품처명', c.supplier], ['사업자번호', c.bizNo || c.store]])}</div>`);
             if (c.type === 'AI스캐너' || c.viscoveryName || c.excelName) {
                 let unit = (viscoveryRateConfig && viscoveryRateConfig.defaultUnitPrice) ? viscoveryRateConfig.defaultUnitPrice : 45;
                 let qty = c.qty !== undefined && c.qty !== null ? c.qty : 1;
@@ -7870,16 +7870,16 @@
         /* ===== 열 선택 (표별로 보이는 열을 고르고 브라우저에 기억) ===== */
         const COLVIS = {
             customer: { table: 'customerTable', title: '고객관리',
-                cols: ['', 'NO.', '대리점명', '대리점 사업자번호', '회원번호', '회원명', '납부자 휴대전화', '계약상태(청구시작일)', '상품금액', '약정일', '회원구분', '납품처명', '사업자번호', '지역', '영업대표', '세금계산서 담당', '상담내역'],
+                cols: ['', 'NO.', '거래처명', '대리점 사업자번호', '회원번호', '회원명', '납부자 휴대전화', '계약상태(청구시작일)', '상품금액', '약정일', '회원구분', '납품처명', '사업자번호', '지역', '영업대표', '세금계산서 담당', '상담내역'],
                 hidden: ['납부자 휴대전화', '세금계산서 담당'] },   // 약정일·회원구분·납품처명·사업자번호는 기본 표시
             aiCustomer: { table: 'aiCustomerTable', title: 'AI스캐너 고객관리',
-                cols: ['', 'NO.', '엑셀명', '대리점명', 'Viscovery명', '회원번호', '회원명', '납부자 휴대전화', '계약상태(청구시작일)', '설치일', '상품금액', '약정일', '회원구분', '수량', 'Viscovery수수료', '영업수수료', '납품처명', '사업자번호', '지역', '영업대표', '대리점 세금계산서 담당', '상담내역'],
+                cols: ['', 'NO.', '엑셀명', '거래처명', 'Viscovery명', '회원번호', '회원명', '납부자 휴대전화', '계약상태(청구시작일)', '설치일', '상품금액', '약정일', '회원구분', '수량', 'Viscovery수수료', '영업수수료', '납품처명', '사업자번호', '지역', '영업대표', '대리점 세금계산서 담당', '상담내역'],
                 hidden: ['납부자 휴대전화', '약정일', '회원구분', '납품처명', '사업자번호'] },
             pbCustomer: { table: 'pbCustTable', title: '페이백 고객관리',
-                cols: ['', 'NO.', '대리점명', '회원번호', '회원명', '납부자 휴대전화', '계약상태(청구시작일)', '상품금액', '페이백금액', '약정일', '회원구분', '납품처명', '사업자번호', '지역', '영업대표', '대리점 세금계산서 담당', '상담내역'],
+                cols: ['', 'NO.', '거래처명', '회원번호', '회원명', '납부자 휴대전화', '계약상태(청구시작일)', '상품금액', '페이백금액', '약정일', '회원구분', '납품처명', '사업자번호', '지역', '영업대표', '대리점 세금계산서 담당', '상담내역'],
                 hidden: ['납부자 휴대전화', '약정일', '회원구분', '납품처명', '사업자번호'] },
-            agency: { table: 'agencyTable', title: '대리점 관리',
-                cols: ['', 'NO.', '사업자번호', '대리점명', '지역', '주소지', '연결 매장수', '세금계산서 담당자명', '담당자 전화번호', '세금계산서 수신 이메일', '비고', '관리'],
+            agency: { table: 'agencyTable', title: '거래처 관리',
+                cols: ['', 'NO.', '사업자번호', '거래처명', '지역', '주소지', '연결 매장수', '세금계산서 담당자명', '담당자 전화번호', '세금계산서 수신 이메일', '비고', '관리'],
                 hidden: ['주소지', '비고'] }
         };
         function colvisLoad(key) {
@@ -9123,8 +9123,8 @@
             agencyList().forEach(ag => {
                 let k = ag.cleanKey || cleanBizNo(ag.bizNo);
                 let st = getStoresLinkedToAgency(k);
-                if (!st.length) rows.push({ '대리점 사업자번호': ag.bizNo, '대리점명': ag.agencyName || '', '지역': extractRegionFromAddress(ag.address), '연결 매장수': 0, '회원번호': '', '매장명': '', '계약상태': '' });
-                st.forEach(c => rows.push({ '대리점 사업자번호': ag.bizNo, '대리점명': ag.agencyName || '', '지역': extractRegionFromAddress(ag.address), '연결 매장수': st.length, '회원번호': c.no, '매장명': c.name, '계약상태': c.status || '' }));
+                if (!st.length) rows.push({ '거래처 사업자번호': ag.bizNo, '거래처명': ag.agencyName || '', '지역': extractRegionFromAddress(ag.address), '연결 매장수': 0, '회원번호': '', '매장명': '', '계약상태': '' });
+                st.forEach(c => rows.push({ '거래처 사업자번호': ag.bizNo, '거래처명': ag.agencyName || '', '지역': extractRegionFromAddress(ag.address), '연결 매장수': st.length, '회원번호': c.no, '매장명': c.name, '계약상태': c.status || '' }));
             });
             if (!rows.length) { alert('내보낼 데이터가 없습니다.'); return; }
             let ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new();
@@ -9205,7 +9205,7 @@
                 return {
                     'NO.': idx + 1,
                     '사업자번호': item.bizNo,
-                    '대리점명': item.agencyName || (linkedStores[0] ? (linkedStores[0].agencyName || linkedStores[0].supplier) : '-'),
+                    '거래처명': item.agencyName || (linkedStores[0] ? (linkedStores[0].agencyName || linkedStores[0].supplier) : '-'),
                     '지역': extractRegionFromAddress(item.address),
                     '주소지': item.address || '-',
                     '연결 매장수': linkedStores.length,
@@ -9397,6 +9397,19 @@
                 if (!e.region && region) e.region = region;
                 if (!e.address && c.address && c.address !== '-') e.address = c.address;
             });
+            /* 거래처 관리에 등록된 거래처도 납품처 후보에 포함 */
+            try {
+                agencyList().forEach(a => {
+                    let nm = String(a.agencyName || '').trim(); if (!nm) return;
+                    let biz = String(a.bizNo || '').trim(); if (biz === '-') biz = '';
+                    let key = nm.toLowerCase() + '|' + cleanBizNo(biz);
+                    let e = map[key];
+                    if (!e) e = map[key] = { name: nm, biz: biz, region: '', address: '', cnt: 0 };
+                    if (!e.biz && biz) e.biz = biz;
+                    if (!e.address && a.address && a.address !== '-') e.address = a.address;
+                    if (!e.region && e.address) { try { e.region = extractRegionFromAddress(e.address) || ''; } catch (x) {} }
+                });
+            } catch (e) {}
             return Object.values(map);
         }
         function supplierSuggestList(q) {
@@ -10301,7 +10314,7 @@
                 let excelRows = exportData.map(item => ({
                     'NO.': item.idx,
                     '엑셀명': item.excelName || '-',
-                    '대리점명': item.agencyName || item.agency || '-',
+                    '거래처명': item.agencyName || item.agency || '-',
                     'Viscovery명': item.viscoveryName || '-',
                     '설치일': item.installDate || '-',
                     '회원번호': item.no,
@@ -10343,7 +10356,7 @@
                     let tInfo = (k && taxContactMap[k]) ? taxContactMap[k] : { taxName: item.taxName, taxPhone: item.taxPhone, taxEmail: item.taxEmail };
                     return {
                         'NO.': item.idx,
-                        '대리점명': item.agencyName || item.agency || '-',
+                        '거래처명': item.agencyName || item.agency || '-',
                         '대리점 사업자번호': getAgencyBizNoDisplay(item),
                         '회원번호': item.no,
                         '회원명': item.name,
