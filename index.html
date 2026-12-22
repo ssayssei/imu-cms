@@ -5092,6 +5092,9 @@
             let rowByKey = {}; rows.forEach(r => { rowByKey[r.key] = r; });
             let custs = customerDataList.filter(c => c.type === 'AI스캐너');
             let byKey = {}; custs.forEach(c => { let k = vsNormName(c.viscoveryName); if (k) (byKey[k] = byKey[k] || []).push(c); });
+            /* 이름이 하이픈·공백만 다른 서로 다른 매장(CJ-Freshway / cjfreshway)을 같은 매장으로 보지 않도록: 정확 일치 우선, 느슨한 일치는 엑셀에 그 고객 이름이 따로 있으면 제외 */
+            let exStrict = {}; for (let r = hr + 1; r < aoa.length; r++) { let n0 = String(aoa[r][ci] || '').trim(); if (n0 && !/^total$/i.test(n0)) exStrict[vsStrictName(n0)] = 1; }
+            let byStrict = {}; custs.forEach(c => { let k = vsStrictName(c.viscoveryName); if (k) (byStrict[k] = byStrict[k] || []).push(c); });
             let pm = (() => { let y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)) - 1; if (m < 1) { y--; m = 12; } return y + '-' + String(m).padStart(2, '0'); })();
             let off0 = { r: 0 };
             try { if (ws['!ref'] && XLSX.utils.decode_range) off0.r = XLSX.utils.decode_range(ws['!ref']).s.r; } catch (e) {}
@@ -5104,7 +5107,8 @@
                 let amt = aoa[r][mc], qty = qc >= 0 ? aoa[r][qc] : '', st = sc >= 0 ? String(aoa[r][sc] || '').trim() : '', note = nc >= 0 ? String(aoa[r][nc] || '').trim() : '';
                 let amtN = typeof amt === 'number' ? amt : NaN;
                 let inst = di >= 0 ? (xlSerialToYMD(aoa[r][di]) || '') : '';
-                let cl = byKey[vsNormName(name)] || [];
+                let cl = byStrict[vsStrictName(name)] || [];
+                if (!cl.length) cl = (byKey[vsNormName(name)] || []).filter(c => !exStrict[vsStrictName(c.viscoveryName)]);
                 cl.forEach(c => { used[vsSafeKey(c.no)] = 1; });
                 let sysRow = null; for (let c of cl) { if (rowByKey[vsSafeKey(c.no)]) { sysRow = rowByKey[vsSafeKey(c.no)]; break; } }
                 let cust = cl[0] || null;
@@ -5290,10 +5294,12 @@
                     let custs = customerDataList.filter(c => c.type === 'AI스캐너' && c.viscoveryName);
                     let byKey = {}; custs.forEach(c => { let k = vsNormName(c.viscoveryName); if (k) (byKey[k] = byKey[k] || []).push(c); });
                     let hit = [], miss = [], noDate = 0;
+                    let exNames = {}; list.forEach(it => { exNames[vsStrictName(it.name)] = 1; });
                     list.forEach(it => {
                         if (!it.date) { noDate++; return; }
-                        let cs = byKey[it.key];
-                        if (cs) cs.forEach(c => hit.push({ c: c, date: it.date, name: it.name })); else miss.push(it.name);
+                        let cs = custs.filter(c => vsStrictName(c.viscoveryName) === vsStrictName(it.name));
+                        if (!cs.length) cs = (byKey[it.key] || []).filter(c => !exNames[vsStrictName(c.viscoveryName)]);
+                        if (cs.length) cs.forEach(c => hit.push({ c: c, date: it.date, name: it.name })); else miss.push(it.name);
                     });
                     if (!hit.length) { alert('매칭되는 매장이 없습니다.\nAI스캐너 고객관리의 Viscovery명이 엑셀 Category와 같은지 확인해 주세요.'); return; }
                     let chg = hit.filter(h => h.c.installDate !== h.date);
@@ -6134,6 +6140,7 @@
             };
         }
 
+        function vsStrictName(s) { return String(s || '').toLowerCase().replace(/&/g, 'n').replace(/\s+/g, ' ').trim(); }
         function vsNormName(s) { return String(s || '').toLowerCase().replace(/&/g, 'n').replace(/[^a-z0-9가-힣]/g, ''); }
 
         // 인보이스 항목 vs 시스템(고객관리/수금관리) 대조 (순수 함수)
