@@ -6571,20 +6571,28 @@
         }
 
         /* 월별 입금 상태: paid(정상 입금) / part(부분입금) / unpaid(미납) / new(신규) / end(해지) / none */
+        /* 입금내역서 '(신규)' 기준: 등록(청구시작일)한 달이 아니라 '첫 청구/첫 출금이 실제로 생긴 달'
+           (이전 달에 청구·입금이 전혀 없고, 청구시작일이 해당 월 포함 최근 3개월 안인 매장) */
+        function csFirstCharge(c, m, billNow, paidNow) {
+            if (!(billNow > 0 || paidNow > 0)) return false;
+            let sd = normalizeYM(c.startDate || ''); if (!sd || sd > m || sd < csShiftYm(m, -2)) return false;
+            let nk = normalizeMemberNo(c.no);
+            if (billingDataList.some(b => normalizeMemberNo(b.no) === nk && normalizeYM(b.month) < m && Number(b.amount) > 0)) return false;
+            let pm = paymentDataMap[nk] || {};
+            return !Object.keys(pm).some(k => normalizeYM(k) < m && payCashSum(nk, k) > 0);
+        }
         function csCell(c, m) {
             let bi = vsBillIncl(c, m), paid = bi.pay.paid || 0, bill = bi.amount || 0;
             if (paid > 0) {
                 /* 청구시작일의 달(시작일이 없으면 첫 청구 달)에 입금된 경우 → 입금내역서에 (신규) 표시 */
-                let nk0 = normalizeMemberNo(c.no);
-                let isNewM = c.startDate ? normalizeYM(c.startDate) === m : !billingDataList.some(b => normalizeMemberNo(b.no) === nk0 && normalizeYM(b.month) < m && Number(b.amount) > 0);
-                return { t: (bill > 0 && paid < bill - 1) ? 'part' : 'paid', v: paid, bill: bill, isNew: isNewM };
+                return { t: (bill > 0 && paid < bill - 1) ? 'part' : 'paid', v: paid, bill: bill, isNew: csFirstCharge(c, m, bill, paid) };
             }
             /* 신규 = 입금 없는 달이 청구시작일의 달이거나, 그 매장의 첫 청구 달인 경우 (미납과 구분) */
             let isStart = normalizeYM(c.startDate || '') === m;
             if (bill > 0) {
                 let nk = normalizeMemberNo(c.no);
                 let first = !billingDataList.some(b => normalizeMemberNo(b.no) === nk && normalizeYM(b.month) < m && Number(b.amount) > 0);
-                return { t: (isStart || first) ? 'new' : 'unpaid', v: 0, bill: bill };
+                return { t: (isStart || first) ? 'new' : 'unpaid', v: 0, bill: bill, isNew: csFirstCharge(c, m, bill, 0) };
             }
             if (isStart && c.status === '사용') return { t: 'new', v: 0, bill: 0 };   // 청구시작일 달인데 청구·입금이 아직 없음
             if (c.status !== '사용') return { t: 'end', v: 0, bill: 0 };   // 중지/해지
@@ -7147,7 +7155,7 @@
                 if (x.t === 'paid') return vsNum(x.v) + (bill > 0 && x.v > bill * 1.5 ? ` <span style="font-size:9px; color:#b45309;">(소급)</span>` : nw);
                 if (x.t === 'part') return vsNum(x.v) + ' <span style="font-size:9px; color:#b45309;">(부분)</span>' + nw;
                 if (x.t === 'unpaid') return '<span style="color:#dc2626;">미납</span>';
-                if (x.t === 'new') return `- <span style="font-size:9px; color:#2563eb; font-weight:700;">(신규)</span>`;
+                if (x.t === 'new') return x.isNew ? `- <span style="font-size:9px; color:#2563eb; font-weight:700;">(신규)</span>` : '-';
                 if (x.t === 'end') return '해지';
                 return '-';
             };
