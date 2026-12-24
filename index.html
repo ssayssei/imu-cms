@@ -1923,6 +1923,7 @@
                         <div class="form-group"><label>작성자</label><input type="text" id="cx_drafter" oninput="csRefreshExpense()"></div>
                     </div>
                     <div class="form-group"><label>표시할 입금 월 <span style="font-weight:400; color:#64748b;">(최대 3개월 · 1개월 이상 선택)</span></label><div id="csExpMonths" style="display:flex; gap:14px; flex-wrap:wrap; padding:6px 2px;"></div></div>
+                    <div class="form-group" id="csNewBaseWrap"><label>(신규) 표시 기준 <span style="font-weight:400; color:#64748b;">(선택한 달의 다음 달부터 처음 청구된 매장만 신규로 표시)</span></label><select id="csNewBase" onchange="csNewBaseChanged()" style="max-width:340px;"></select></div>
                     <div class="form-group"><label>비고</label><input type="text" id="cx_memo" placeholder="추가로 기재할 내용이 있으면 입력해 주세요" oninput="csRefreshExpense()"></div>
                     <div style="background:#e2e8f0; padding:12px; border-radius:6px; max-height:46vh; overflow:auto;">
                         <div id="csExpensePreview" style="width:794px; margin:0 auto; background:#fff;"></div>
@@ -6418,7 +6419,7 @@
                 obj(pn, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${cn} 0 R >>`);
                 let cs = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
                 obj(cn, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
-                offs[im] = len; put(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pg.wpx} /Height ${pg.hpx} /ColorSpace /${pg.gray ? 'DeviceGray' : 'DeviceRGB'} /BitsPerComponent 8 /Filter /${pg.gray ? 'FlateDecode' : 'DCTDecode'} /Length ${pg.jpeg.length} >>\nstream\n`);
+                offs[im] = len; put(`${im} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pg.wpx} /Height ${pg.hpx} /ColorSpace /${pg.gray ? 'DeviceGray' : 'DeviceRGB'} /BitsPerComponent 8 /Filter /${(pg.gray || pg.flate) ? 'FlateDecode' : 'DCTDecode'} /Length ${pg.jpeg.length} >>\nstream\n`);
                 put(pg.jpeg); put('\nendstream\nendobj\n');
             });
             let xref = len, total = 3 + N * 3;
@@ -6483,15 +6484,15 @@
                     if (!pg.last) { tot.style.visibility = 'collapse'; root.lastElementChild.remove(); }  // 합계·안내문은 마지막 장에만
                     let c = await vsHtmlToCanvas(el, W, PHpx, SC);
                     let gz = null;
-                    try {   // 글자 위주 문서라 회색조 + 무손실 압축(Flate)이 JPEG보다 훨씬 작고 선명합니다 (더존 등 업로드 용량 제한 대비)
+                    try {   // 글자 위주 문서라 무손실 압축(Flate)이 JPEG보다 작고 선명합니다 (컬러 유지) (더존 등 업로드 용량 제한 대비)
                         if (typeof CompressionStream !== 'undefined') {
-                            let id = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, g = new Uint8Array(c.width * c.height);
-                            for (let q = 0, n = g.length; q < n; q++) g[q] = (id[q * 4] * 299 + id[q * 4 + 1] * 587 + id[q * 4 + 2] * 114) / 1000;
+                            let id = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = c.width * c.height, g = new Uint8Array(n * 3);
+                            for (let q = 0; q < n; q++) { g[q * 3] = id[q * 4]; g[q * 3 + 1] = id[q * 4 + 1]; g[q * 3 + 2] = id[q * 4 + 2]; }   // 컬러(RGB) 유지
                             let cs = new Blob([g]).stream().pipeThrough(new CompressionStream('deflate'));
                             gz = new Uint8Array(await new Response(cs).arrayBuffer());
                         }
                     } catch (e) { gz = null; }
-                    if (gz) { out.push({ jpeg: gz, gray: true, wpx: c.width, hpx: c.height, outW: 190, outH: 273 }); continue; }
+                    if (gz) { out.push({ jpeg: gz, flate: true, wpx: c.width, hpx: c.height, outW: 190, outH: 273 }); continue; }
                     let b64 = c.toDataURL('image/jpeg', 0.7).split(',')[1], bin = atob(b64), u = new Uint8Array(bin.length);
                     for (let q = 0; q < bin.length; q++) u[q] = bin.charCodeAt(q);
                     out.push({ jpeg: u, wpx: c.width, hpx: c.height, outW: 190, outH: 273 });
@@ -6573,27 +6574,32 @@
         /* 월별 입금 상태: paid(정상 입금) / part(부분입금) / unpaid(미납) / new(신규) / end(해지) / none */
         /* 입금내역서 '(신규)' 기준: 등록(청구시작일)한 달이 아니라 '첫 청구/첫 출금이 실제로 생긴 달'
            (이전 달에 청구·입금이 전혀 없고, 청구시작일이 해당 월 포함 최근 3개월 안인 매장) */
-        let _csGM = { k: '', v: '' };
-        function csGlobalFirstMonth() {   /* 전체 데이터에서 가장 이른 청구·입금 월 (데이터 시작 이전 달은 '첫 청구'를 판단할 수 없음) */
-            let k = billingDataList.length + '|' + Object.keys(paymentDataMap).length;
-            if (_csGM.k === k) return _csGM.v;
-            let mn = '';
-            billingDataList.forEach(x => { let mm = normalizeYM(x.month); if (mm && Number(x.amount) > 0 && (!mn || mm < mn)) mn = mm; });
-            Object.keys(paymentDataMap).forEach(no => Object.keys(paymentDataMap[no] || {}).forEach(mo => { let mm = normalizeYM(mo); if (mm && payCashSum(no, mo) > 0 && (!mn || mm < mn)) mn = mm; }));
-            _csGM = { k: k, v: mn }; return mn;
+        /* 입금내역서 '(신규)' 기준
+           - 시스템 도입 때 한꺼번에 등록된 매장(= 첫 청구월이 가장 많이 몰린 달)은 신규가 아님
+           - 그 달 이후에 처음 청구가 생긴 매장만 신규 → 첫 입금(출금) 달에 표시, 아직 입금 없으면 첫 청구 달에 표시 */
+        let _csFM = { k: '', first: {}, bulk: '' };
+        let csNewBaseSel = '';   // '' = 자동(첫 청구월이 가장 많이 몰린 달), 아니면 'YYYY-MM' (이 달까지는 기존 매장)
+        function csFirstMonths() {
+            let k = billingDataList.length + '|' + Object.keys(paymentDataMap).length + '|' + customerDataList.length;
+            if (_csFM.k === k) return _csFM;
+            let first = {};
+            let upd = (no, mm) => { if (mm && (!first[no] || mm < first[no])) first[no] = mm; };
+            billingDataList.forEach(x => { if (Number(x.amount) > 0) upd(normalizeMemberNo(x.no), normalizeYM(x.month)); });
+            Object.keys(paymentDataMap).forEach(no => Object.keys(paymentDataMap[no] || {}).forEach(mo => { if (payCashSum(no, mo) > 0) upd(normalizeMemberNo(no), normalizeYM(mo)); }));
+            let cnt = {}; customerDataList.filter(c => c.type === 'AI스캐너').forEach(c => { let f = first[normalizeMemberNo(c.no)]; if (f) cnt[f] = (cnt[f] || 0) + 1; });
+            let bulk = '', best = 0; Object.keys(cnt).sort().forEach(mm => { if (cnt[mm] > best) { best = cnt[mm]; bulk = mm; } });
+            _csFM = { k: k, first: first, bulk: bulk }; return _csFM;
         }
         function csFirstCharge(c, m, billNow, paidNow) {
             if (!(billNow > 0 || paidNow > 0)) return false;
-            let sd = normalizeYM(c.startDate || ''), nk = normalizeMemberNo(c.no);
-            let recentStart = sd && sd <= m && sd >= csShiftYm(m, -2);          // 청구시작일이 최근 3개월 안
-            let gm = csGlobalFirstMonth();
-            let own = ''; billingDataList.forEach(b => { if (normalizeMemberNo(b.no) === nk && Number(b.amount) > 0) { let mm = normalizeYM(b.month); if (mm && (!own || mm < own)) own = mm; } });
-            if (!recentStart && !(gm && (own || m) > gm && (own || m) >= csShiftYm(m, -2))) return false;   // 데이터 시작 월 이전/동일이면 판단 불가
+            let F = csFirstMonths(), nk = normalizeMemberNo(c.no), f = F.first[nk];
+            let bulk = csNewBaseSel || F.bulk;
+            if (!f || !bulk || f <= bulk) return false;                      // 도입 때 등록된 매장 / 판단 불가
+            if (m < f) return false;
             let pm = paymentDataMap[nk] || {};
-            let earlierPaid = Object.keys(pm).some(k => normalizeYM(k) < m && payCashSum(nk, k) > 0);
-            if (earlierPaid) return false;
-            if (paidNow > 0) return true;                                       // 첫 출금(입금) 달
-            return !billingDataList.some(b => normalizeMemberNo(b.no) === nk && normalizeYM(b.month) < m && Number(b.amount) > 0);   // 아직 입금 없음: 첫 청구 달
+            if (Object.keys(pm).some(k => normalizeYM(k) < m && payCashSum(nk, k) > 0)) return false;   // 이미 입금 이력이 있음
+            if (paidNow > 0) return true;                                        // 첫 입금 달
+            return m === f;                                                      // 아직 입금 없음: 첫 청구 달
         }
         function csCell(c, m) {
             let bi = vsBillIncl(c, m), paid = bi.pay.paid || 0, bill = bi.amount || 0;
@@ -7134,11 +7140,20 @@
             el('cx_date').value = new Date().toISOString().slice(0, 10);
             el('cx_drafter').value = currentUser ? (currentUser.name || currentUser.id || '') : '';
             el('cx_memo').value = '';
-            csRenderExpMonths();
+            csRenderExpMonths(); csRenderNewBase();
             openModal('csExpenseModal');
             csRefreshExpense();
         }
         /* 문서에 표시할 입금 월 선택 (정산 월 포함 최근 3개월 중 선택) */
+        function csRenderNewBase() {
+            let sel = document.getElementById('csNewBase'), wrap = document.getElementById('csNewBaseWrap'); if (!sel) return;
+            if (wrap) wrap.style.display = csExpMode === 'dep' ? '' : 'none';
+            let auto = csFirstMonths().bulk, months = [];
+            let all = new Set(); Object.values(csFirstMonths().first).forEach(m => all.add(m)); months = Array.from(all).sort();
+            sel.innerHTML = `<option value="">자동 (${auto ? csYmLabel(auto) + ' 이전 등록분은 기존 매장' : '판단 불가'})</option>` + months.map(m => `<option value="${m}">${csYmLabel(m)}까지 등록된 매장은 기존 (${csMm(csShiftYm(m, 1))} 이후 첫 청구가 신규)</option>`).join('');
+            sel.value = months.includes(csNewBaseSel) ? csNewBaseSel : '';
+        }
+        function csNewBaseChanged() { csNewBaseSel = document.getElementById('csNewBase').value; csRefreshExpense(); }
         function csRenderExpMonths() {
             let box = document.getElementById('csExpMonths'); if (!box) return;
             box.innerHTML = csWindow(csCurrentMonth).map(m => `<label style="display:flex; align-items:center; gap:5px; font-size:13px; cursor:pointer;"><input type="checkbox" class="csExpMonthChk" value="${m}" checked onchange="csExpMonthChanged(this)"> ${csYmLabel(m)}</label>`).join('');
