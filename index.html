@@ -7147,7 +7147,7 @@
                 if (x.t === 'paid') return vsNum(x.v) + (bill > 0 && x.v > bill * 1.5 ? ` <span style="font-size:9px; color:#b45309;">(소급)</span>` : nw);
                 if (x.t === 'part') return vsNum(x.v) + ' <span style="font-size:9px; color:#b45309;">(부분)</span>' + nw;
                 if (x.t === 'unpaid') return '<span style="color:#dc2626;">미납</span>';
-                if (x.t === 'new') return '신규';
+                if (x.t === 'new') return `- <span style="font-size:9px; color:#2563eb; font-weight:700;">(신규)</span>`;
                 if (x.t === 'end') return '해지';
                 return '-';
             };
