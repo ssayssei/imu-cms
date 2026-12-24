@@ -6573,7 +6573,12 @@
         /* 월별 입금 상태: paid(정상 입금) / part(부분입금) / unpaid(미납) / new(신규) / end(해지) / none */
         function csCell(c, m) {
             let bi = vsBillIncl(c, m), paid = bi.pay.paid || 0, bill = bi.amount || 0;
-            if (paid > 0) return { t: (bill > 0 && paid < bill - 1) ? 'part' : 'paid', v: paid, bill: bill };
+            if (paid > 0) {
+                /* 청구시작일의 달(시작일이 없으면 첫 청구 달)에 입금된 경우 → 입금내역서에 (신규) 표시 */
+                let nk0 = normalizeMemberNo(c.no);
+                let isNewM = c.startDate ? normalizeYM(c.startDate) === m : !billingDataList.some(b => normalizeMemberNo(b.no) === nk0 && normalizeYM(b.month) < m && Number(b.amount) > 0);
+                return { t: (bill > 0 && paid < bill - 1) ? 'part' : 'paid', v: paid, bill: bill, isNew: isNewM };
+            }
             /* 신규 = 입금 없는 달이 청구시작일의 달이거나, 그 매장의 첫 청구 달인 경우 (미납과 구분) */
             let isStart = normalizeYM(c.startDate || '') === m;
             if (bill > 0) {
@@ -6616,7 +6621,7 @@
                     agency: agencyName, agencyBiz: c.agencyBizNo || (ag ? ag.bizNo : '') || '',
                     region: custRegion(c, ag), rep: c.manager || '-', qty: (c.qty !== undefined && c.qty !== null) ? c.qty : 1,
                     bill: cM.bill, payback: payback,
-                    cells: cells.map((x, i) => ({ t: (x.t === 'end' && i < 2) ? 'none' : x.t, v: x.v })), months: months, state: state, unpaidAmt: unpaidAmt,
+                    cells: cells.map((x, i) => ({ t: (x.t === 'end' && i < 2) ? 'none' : x.t, v: x.v, isNew: !!x.isNew })), months: months, state: state, unpaidAmt: unpaidAmt,
                     settle: payback * months, stopped: stopped && cM.v > 0,
                     prodAmt: c.amount || 0, amtDiff: cM.bill > 0 && (c.amount || 0) > 0 && Math.abs(cM.bill - c.amount) > 1
                 };
@@ -7138,8 +7143,9 @@
             let title = v('cx_title') || 'AI스캐너 CMS 입금내역서';
             let fmtDate = s => s ? s.replace(/-/g, '.') : '';
             let cellTxt = (x, bill) => {
-                if (x.t === 'paid') return vsNum(x.v) + (bill > 0 && x.v > bill * 1.5 ? ` <span style="font-size:9px; color:#b45309;">(소급)</span>` : '');
-                if (x.t === 'part') return vsNum(x.v) + ' <span style="font-size:9px; color:#b45309;">(부분)</span>';
+                let nw = x.isNew ? ` <span style="font-size:9px; color:#2563eb; font-weight:700;">(신규)</span>` : '';
+                if (x.t === 'paid') return vsNum(x.v) + (bill > 0 && x.v > bill * 1.5 ? ` <span style="font-size:9px; color:#b45309;">(소급)</span>` : nw);
+                if (x.t === 'part') return vsNum(x.v) + ' <span style="font-size:9px; color:#b45309;">(부분)</span>' + nw;
                 if (x.t === 'unpaid') return '<span style="color:#dc2626;">미납</span>';
                 if (x.t === 'new') return '신규';
                 if (x.t === 'end') return '해지';
@@ -7180,6 +7186,7 @@
                 <div style="margin-top:14px; font-size:11px; color:#475569; line-height:1.7; page-break-inside:avoid;">
                     ※ AI스캐너 고객관리의 사용 매장과 수금관리의 CMS 입금 내역(선택한 월)을 기준으로 집계한 입금 내역입니다. 금액 단위는 원(VAT 포함)입니다.<br>
                     ※ 미납은 해당 월 청구금액이 입금되지 않은 매장이며, 소급은 미납분을 일괄 입금한 경우입니다.<br>
+                    ※ 신규는 해당 월부터 청구가 시작된 매장입니다.<br>
                     ${v('cx_memo') ? '※ ' + escHtml(v('cx_memo')) : ''}
                 </div>
             </div>`;
