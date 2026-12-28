@@ -2067,7 +2067,7 @@
                         <datalist id="rxItemList"><option value="테이블오더"><option value="POS"><option value="오더POS"><option value="KIOSK"></datalist>
                         <div style="overflow:auto; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:6px;">
                             <table style="min-width:1380px; table-layout:fixed;">
-                                <thead><tr><th class="text-center" style="width:36px;">No</th><th style="width:150px;">대리점</th><th style="width:150px;">가맹점</th><th style="width:90px;">구분</th><th style="width:210px;">품목 / 설치 수량</th><th style="width:120px;">매출액<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:120px;">장비공급가<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:120px;">영업수수료<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:120px;">대당 수수료<br><span style="font-weight:400; font-size:10px;">(테이블오더만, 비우면 미표기)</span></th><th style="width:130px;">계산서일</th><th class="text-right" style="width:100px;">수수료<br><span style="font-weight:400; font-size:10px;">(VAT포함)</span></th><th style="width:34px;"></th></tr></thead>
+                                <thead><tr><th class="text-center" style="width:36px;">No</th><th style="width:150px;">대리점</th><th style="width:150px;">가맹점</th><th style="width:90px;">구분</th><th style="width:210px;">품목 / 설치 수량</th><th style="width:120px;">매출액<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:120px;" title="자동 버튼: 매출액에서 선취수수료 25%를 뺀 금액 (매출액 × 75%)">장비공급가<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:120px;">영업수수료<br><span style="font-weight:400; font-size:10px;">(VAT별도)</span></th><th style="width:120px;">대당 수수료<br><span style="font-weight:400; font-size:10px;">(테이블오더만, 비우면 미표기)</span></th><th style="width:130px;">계산서일</th><th class="text-right" style="width:100px;">수수료<br><span style="font-weight:400; font-size:10px;">(VAT포함)</span></th><th style="width:34px;"></th></tr></thead>
                                 <tbody id="rxRowsBody"></tbody>
                             </table>
                         </div>
@@ -8045,7 +8045,7 @@
                 <td>${inp('kind')}<label style="display:flex; align-items:center; gap:4px; margin-top:4px; font-size:11px; color:#475569; white-space:nowrap; cursor:pointer;"><input type="checkbox" ${r.b2c ? 'checked' : ''} onchange="rxSet(${i},'b2c',this.checked)">B2C파트너 (U캐시)</label></td>
                 <td>${(r.items || []).map((it, k) => `<div style="display:flex; gap:3px; margin-bottom:3px;"><input type="text" list="rxItemList" value="${escHtml(it.item)}" placeholder="품목" oninput="rxItem(${i},${k},'item',this.value)" style="flex:1; min-width:0; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;"><input type="text" value="${escHtml(it.qty)}" placeholder="수량" oninput="rxItem(${i},${k},'qty',this.value)" style="width:50px; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;">${r.items.length > 1 ? `<span style="cursor:pointer; color:#ef4444; line-height:26px;" onclick="rxDelItem(${i},${k})">✕</span>` : ''}</div>`).join('')}<span style="cursor:pointer; color:#2563eb; font-size:11px;" onclick="rxAddItem(${i})">+ 품목 추가</span></td>
                 <td>${mon('sales')}</td>
-                <td>${mon('supply')}</td>
+                <td><div style="display:flex; gap:3px;"><input type="text" value="${escHtml(rxFmt(r.supply))}" oninput="rxMoney(${i},'supply',this)" style="flex:1; min-width:0; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;"><button class="btn btn-outline" style="padding:2px 6px; font-size:11px;" title="매출액에서 선취수수료 25%를 뺀 금액(매출액 × 75%)으로 채우기" onclick="rxAutoSupply(${i})">자동</button></div></td>
                 <td>${mon('fee')}</td>
                 <td><div style="display:flex; gap:3px;"><input type="text" value="${escHtml(rxFmt(r.unit))}" placeholder="예: 110,000" oninput="rxMoney(${i},'unit',this)" style="flex:1; min-width:0; padding:4px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px; text-align:right;"><button class="btn btn-outline" style="padding:2px 6px; font-size:11px;" title="영업수수료 ÷ 테이블오더 수량으로 채우기" onclick="rxAutoUnit(${i})">자동</button></div></td>
                 <td><input type="date" value="${escHtml(r.billDate || '')}" oninput="rxSet(${i},'billDate',this.value)" style="width:100%; padding:3px 4px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;"></td>
@@ -8078,6 +8078,11 @@
             let r = rxEdit.rows[i], q = (r.items || []).filter(it => /테이블오더|UP오더/.test(it.item || '')).reduce((a, it) => a + rxN(it.qty), 0), f = rxN(r.fee);
             if (!q || !f) { alert('테이블오더 수량과 영업수수료를 먼저 입력해 주세요.'); return; }
             r.unit = String(Math.round(f / q)); rxRenderRows();
+        }
+        function rxAutoSupply(i) {
+            let r = rxEdit.rows[i], sales = rxN(r.sales);
+            if (!sales) { alert('매출액을 먼저 입력해 주세요.'); return; }
+            r.supply = String(Math.round(sales * 0.75)); rxRenderRows();
         }
         function rxSet(i, k, v) { rxEdit.rows[i][k] = v; rxRefresh(); }
         function rxHead() { rxEdit.rental = document.getElementById('rxRental').value; rxEdit.payDate = document.getElementById('rxPayDate').value; rxEdit.memo = document.getElementById('rxMemo').value; rxRefresh(); }
