@@ -8478,7 +8478,7 @@
             let L = [`내용: ${Y}년 ${M}월 AI스캐너 관련 Viscovery사의 VisAgent software 월정액 지급`, '', '',
                 '- 정산내역',
                 ` Viscovery 지급 매장: ${d.stores || ''}`,
-                ` Viscovery 지급 수량: ${d.qty || ''}` + (foc > 0 ? ` *F.O.C ${foc}대 포함시 ${qty + foc}` : ''),
+                foc > 0 ? ` Viscovery 지급 수량: ${qty - foc} *F.O.C ${foc}대 포함시 ${qty}` : ` Viscovery 지급 수량: ${d.qty || ''}`,
                 ` 총 정산금액: ${usd}`, '', '',
                 '- 지급내역',
                 ' 수취인명: Viscovery INC.',
@@ -8501,8 +8501,8 @@
         function vxRenderFields() {
             let F = vxField;
             document.getElementById('vxFields').innerHTML =
-                `<div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px 12px;">${F('ym', '대상 월 (당월 자동)', { month: 1 })}${F('payDate', '입금요청일자 (지급요청일)', { date: 1 })}${F('billDate', '계산서일', { date: 1 })}${F('foc', 'F.O.C 대수 (없으면 비움)', { int: 1, num: 1, hint: '있으면 "*F.O.C ○대 포함시 ○" 문구가 붙어요' })}</div>` +
-                `<div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px 12px; margin-top:10px;">${F('stores', 'Viscovery 지급 매장 수', { int: 1, num: 1 })}${F('qty', 'Viscovery 지급 수량', { int: 1, num: 1 })}${F('usd', '총 정산금액 (USD)', { usd: 1, num: 1, ph: '예: 2,610' })}${F('krw', '원화 금액 (VAT포함, 원)', { won: 1, num: 1, ph: '예: 3,507,579', hint: '상단 표 금액 칸' })}</div>` +
+                `<div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px 12px;">${F('ym', '대상 월 (당월 자동)', { month: 1 })}${F('payDate', '입금요청일자 (지급요청일)', { date: 1 })}${F('billDate', '계산서일', { date: 1 })}${F('foc', 'F.O.C 대수 (없으면 비움)', { int: 1, num: 1, hint: '있으면 "61 *F.O.C 1대 포함시 62" 문구가 붙어요' })}</div>` +
+                `<div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px 12px; margin-top:10px;">${F('stores', 'Viscovery 지급 매장 수', { int: 1, num: 1 })}${F('qty', 'Viscovery 지급 수량 (F.O.C 포함 합계)', { int: 1, num: 1, hint: 'F.O.C가 있으면 합계에서 빼서 앞 숫자를 자동 계산해요' })}${F('usd', '총 정산금액 (USD)', { usd: 1, num: 1, ph: '예: 2,610' })}${F('krw', '원화 금액 (VAT포함, 원)', { won: 1, num: 1, ph: '예: 3,507,579', hint: '상단 표 금액 칸' })}</div>` +
                 `<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px 12px; margin-top:10px;">${F('note', '특이사항 (비우면 줄 생략)')}${F('attach', '별첨자료 (한 줄에 하나)', { area: 3, hint: '대상 월을 바꾸면 자동으로 따라가요' })}${F('memo', '메모 (본문에는 안 들어감, 검색용)', { area: 3 })}</div>`;
         }
         function vxRefresh() {
@@ -8582,7 +8582,7 @@
             document.getElementById('vxListBody').innerHTML = list.length ? list.map((d, i) => `<tr style="cursor:pointer;" onclick="vxOpen('${d.id}')">
                 <td class="text-center">${list.length - i}</td><td style="font-weight:700;">${escHtml(d.payDate)}</td>
                 <td>${escHtml(d.ym.slice(0, 4))}년 ${Number(d.ym.slice(5))}월분</td>
-                <td class="text-right">${escHtml(d.stores || '-')}곳 / ${escHtml(d.qty || '-')}대${rxN(d.foc) ? `<div class="sub-text">F.O.C ${rxN(d.foc)}대 포함시 ${rxN(d.qty) + rxN(d.foc)}</div>` : ''}</td>
+                <td class="text-right">${escHtml(d.stores || '-')}곳 / ${rxN(d.foc) ? rxN(d.qty) - rxN(d.foc) : escHtml(d.qty || '-')}대${rxN(d.foc) ? `<div class="sub-text">F.O.C ${rxN(d.foc)}대 포함시 ${rxN(d.qty)}</div>` : ''}</td>
                 <td class="text-right" style="font-weight:700;">USD ${escHtml(d.usd)}</td>
                 <td class="text-right">${rxWon(rxN(d.krw))}</td>
                 <td><div>${escHtml(d.by || '-')}</div><div class="sub-text">${escHtml(String(d.at || '').slice(0, 10))}</div></td>
